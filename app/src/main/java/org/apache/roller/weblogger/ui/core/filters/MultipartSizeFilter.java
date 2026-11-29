@@ -35,10 +35,21 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
+import org.springframework.security.authentication.AuthenticationTrustResolver;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
- * Limits the size of multipart requests to the Roller UI, ahead of the Struts
- * filter that parses them. The limit follows the site's
+ * Limits multipart requests to the Roller UI, ahead of the Struts filter that
+ * parses them.
+ *
+ * <p>Every Roller form that uploads a file requires a logged-in user, so a
+ * multipart request is accepted only from an authenticated (non-anonymous)
+ * user. This filter runs after Spring Security in the chain, so the user is
+ * already resolved here; anything else is refused before the body is parsed.
+ *
+ * <p>For an accepted request the size follows the site's
  * <code>uploads.file.maxsize</code> setting, so raising it in Site Settings
  * also raises this limit: room for five files of that size (the media upload
  * form has five file fields) plus 1 MiB for the other form fields.
@@ -50,6 +61,9 @@ public class MultipartSizeFilter implements Filter {
     static final int FILE_FIELDS = 5;
     private static final long FORM_BYTES = MIB;
     private static final double DEFAULT_FILE_MEGABYTES = 2.0;
+
+    private static final AuthenticationTrustResolver TRUST_RESOLVER =
+            new AuthenticationTrustResolverImpl();
 
     @Override
     public void init(FilterConfig filterConfig) {
@@ -65,6 +79,17 @@ public class MultipartSizeFilter implements Filter {
         if (contentType == null
                 || !contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
             chain.doFilter(request, response);
+            return;
+        }
+
+        // No Roller upload form is reachable without logging in, so a multipart
+        // request from an anonymous caller is never legitimate. Refuse it before
+        // the body is parsed, so an unauthenticated request cannot drive the
+        // multipart parser.
+        if (!isAuthenticated()) {
+            LOG.warn("Refusing a multipart request from an unauthenticated caller to "
+                    + httpRequest.getRequestURI());
+            ((HttpServletResponse) response).sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
 
@@ -85,6 +110,12 @@ public class MultipartSizeFilter implements Filter {
                 return input;
             }
         }, response);
+    }
+
+    /** @return true when the request carries an authenticated, non-anonymous user */
+    private static boolean isAuthenticated() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.isAuthenticated() && !TRUST_RESOLVER.isAnonymous(auth);
     }
 
     /** @return the largest multipart request the current upload setting allows */
