@@ -158,6 +158,15 @@ def test_failed_merge_check_returns_to_merge_gate(run, monkeypatch):
     assert run.gate["previous_merge_check"] == "leak"
 
 
+def test_failed_fix_check_returns_to_cve_gate(run, monkeypatch):
+    run.resume(ACK).resume(ACCEPT)
+    monkeypatch.setattr(graph_module, "run_check_private", lambda *a, **k: (False, "leak"))
+    run.resume(CVE)
+    assert run.gate["gate"] == "cve_request"
+    assert "leak" in run.gate["previous_check_private_log"]
+    assert run.values["status"] == "audit_needs_work"
+
+
 def test_unverified_archives_keep_the_case_open(run, monkeypatch):
     monkeypatch.setattr(graph_module, "verify_archive_urls", lambda *a, **k: (False, "404"))
     run.resume(ACK).resume(ACCEPT).resume(CVE).resume(MERGE).resume(RELEASE).resume(CLOSE)

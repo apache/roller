@@ -92,6 +92,15 @@ Export leak-safe `PublicBrief` JSON for the release notes. Only cases with a com
 uv run roller-security export-briefs --target-release 7.0.0
 ```
 
+## Running the Tests
+
+The tests run the whole graph offline with mock models, so they need no API keys:
+
+```bash
+cd skills/roller-security
+uv run --frozen --extra dev pytest -q
+```
+
 ## Visualizing the Graph & LangGraph Studio
 
 Render the workflow graph in Mermaid, ASCII, or PNG:

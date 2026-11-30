@@ -213,7 +213,7 @@ def main() -> None:
     )
     p.add_argument(
         "--db",
-        help="Path to SQLite DB (default: <triage-dir>/cases.db when --triage-dir is given, else ~/.local/state/roller-security/cases.db)",
+        help="Path to SQLite DB (default: $ROLLER_SECURITY_DB if set, else <triage-dir>/cases.db when --triage-dir is given, else ~/.local/state/roller-security/cases.db)",
     )
     sub = p.add_subparsers(dest="command", required=True)
 
