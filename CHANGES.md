@@ -260,6 +260,8 @@
   (#315). Planet stops reading a feed past `planet.aggregator.fetch.maxBytes`
   (5 MB) or `planet.aggregator.fetch.maxSeconds` (30 seconds), and fetches
   only http and https URLs (#314).
+- **Blogger and MetaWeblog return at most 200 recent entries**, including
+  when the requested count is zero or negative, as in 6.1.8.
 - **AtomPub checks.** Publishing an entry through an AtomPub update needs the
   permission to publish, media uploads over `uploads.file.maxsize` are
   refused with 413 before they're stored, and entries show the creator's
