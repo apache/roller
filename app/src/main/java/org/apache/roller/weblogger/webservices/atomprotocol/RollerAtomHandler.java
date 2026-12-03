@@ -30,6 +30,7 @@ import org.apache.roller.util.RollerConstants;
 import org.apache.roller.weblogger.WebloggerException;
 import org.apache.roller.weblogger.business.Weblogger;
 import org.apache.roller.weblogger.business.WebloggerFactory;
+import org.apache.roller.weblogger.config.AuthMethod;
 import org.apache.roller.weblogger.config.WebloggerConfig;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
 import org.apache.roller.weblogger.pojos.User;
@@ -462,6 +463,11 @@ public class RollerAtomHandler {
      * BASIC authentication.
      */
     public String authenticateBASIC(HttpServletRequest request) {
+        // With only OpenID Connect login, accounts have no password to check,
+        // as for form login (RollerUserDetailsService).
+        if (WebloggerConfig.getAuthMethod() == AuthMethod.OIDC) {
+            return null;
+        }
         boolean valid = false;
         String userID = null;
         try {
