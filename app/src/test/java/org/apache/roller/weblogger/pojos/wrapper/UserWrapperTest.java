@@ -18,12 +18,15 @@
  */
 package org.apache.roller.weblogger.pojos.wrapper;
 
+import java.lang.reflect.Method;
+
 import org.apache.roller.weblogger.config.WebloggerConfig;
 import org.apache.roller.weblogger.pojos.User;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -62,6 +65,17 @@ class UserWrapperTest {
             config.when(() -> WebloggerConfig.getBooleanProperty("user.hideUserNames")).thenReturn(true);
 
             assertEquals("&lt;b&gt;Alice&lt;/b&gt;", UserWrapper.wrap(user("<b>Alice</b>")).getUserName());
+        }
+    }
+
+    /**
+     * Templates can reach any user, the logged-in visitor included, and a
+     * weblog admin may write templates, so they get no email addresses.
+     */
+    @Test
+    void templatesGetNoEmailAddress() {
+        for (Method method : UserWrapper.class.getMethods()) {
+            assertFalse(method.getName().toLowerCase().contains("email"), method.getName());
         }
     }
 }
