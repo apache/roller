@@ -32,3 +32,9 @@
     <li><fmt:message key="error.permissionDenied.reason2" /></li>
     <li><fmt:message key="error.permissionDenied.reason3" /></li>
 </ul>
+
+<p>
+    <a href="<c:url value="/roller-ui/menu.rol"/>"><fmt:message key="mainPage.mainMenu" /></a>
+    |
+    <a href="<c:url value="/"/>"><fmt:message key="error.home" /></a>
+</p>
