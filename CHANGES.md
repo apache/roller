@@ -262,6 +262,12 @@
 - **The OpenID Connect identity can't be changed from the profile or
   registration forms**; only Roller's OpenID Connect login sets it (#322).
 - **Weblog pages ignore a `skipCache` query parameter** (#313).
+- **An OpenID Connect login doesn't move an account that is already
+  linked.** When an account is linked to one OpenID Connect identity, a login
+  from another provider with the same username and verified email is refused
+  instead of relinking it. An administrator can change the identity under
+  Server Admin > User Admin. An OpenID 2.0 URL left from before the upgrade
+  is still replaced at the first OpenID Connect login.
 - **Check "Absolute URL to site" (`site.absoluteurl`) after upgrading.**
   Roller no longer takes the site's URL from the first request after a start.
   New installs save it during setup, and on an upgraded site where it's empty,
