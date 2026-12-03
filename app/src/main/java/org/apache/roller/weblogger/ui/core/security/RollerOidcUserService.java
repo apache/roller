@@ -148,6 +148,19 @@ public class RollerOidcUserService implements OAuth2UserService<OidcUserRequest,
                             + " provider must assert a verified email address matching the account.");
         }
 
+        // An account already linked to another OpenID Connect identity, such
+        // as the same person at a second provider, keeps that link: a matching
+        // username and email at another provider must not move the account.
+        // Links have the form issuer#subject. An OpenID 2.0 URL left from
+        // before the upgrade has no fragment, so it is replaced as before.
+        String linked = existing.getOpenIdUrl();
+        if (linked != null && linked.contains("#") && !linked.equals(oidcSubject)) {
+            throw new OAuth2AuthenticationException(new OAuth2Error("account_link_required"),
+                    "The Roller account '" + username + "' is already linked to another identity,"
+                            + " not " + oidcSubject + ". An administrator must change its"
+                            + " federated identity to link it to this one.");
+        }
+
         existing.setOpenIdUrl(oidcSubject);
         umgr.saveUser(existing);
         WebloggerFactory.getWeblogger().flush();

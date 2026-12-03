@@ -355,6 +355,54 @@ class RollerOidcUserServiceTest {
     }
 
     /**
+     * An account linked to one provider is not moved to another provider that
+     * asserts the same username and a verified matching email.
+     */
+    @Test
+    void accountLinkedToAnotherIdentityIsNotRelinked() throws Exception {
+        try (MockedStatic<WebloggerFactory> factory = bootstrappedRoller()) {
+            when(userManager.getUserByOpenIdUrl(SUBJECT)).thenReturn(null);
+            when(userManager.getUserByUserName("matt", null)).thenReturn(existingUser);
+            when(existingUser.getEnabled()).thenReturn(Boolean.TRUE);
+            when(existingUser.getEmailAddress()).thenReturn("matt@example.com");
+            when(existingUser.getOpenIdUrl()).thenReturn("https://other-idp.example.com#abc");
+
+            OidcUser user = oidcUser(Map.of(
+                    "preferred_username", "matt",
+                    "email", "matt@example.com",
+                    "email_verified", Boolean.TRUE));
+
+            OAuth2AuthenticationException e =
+                    assertThrows(OAuth2AuthenticationException.class, () -> service.resolveUser(user));
+            assertEquals("account_link_required", e.getError().getErrorCode());
+            verify(existingUser, never()).setOpenIdUrl(any());
+            verify(userManager, never()).saveUser(any(User.class));
+            verify(userManager, never()).addUser(any(User.class));
+        }
+    }
+
+    /** An OpenID 2.0 URL kept from before the upgrade doesn't block linking. */
+    @Test
+    void accountWithOldOpenIdUrlIsLinked() throws Exception {
+        try (MockedStatic<WebloggerFactory> factory = bootstrappedRoller()) {
+            when(userManager.getUserByOpenIdUrl(SUBJECT)).thenReturn(null);
+            when(userManager.getUserByUserName("matt", null)).thenReturn(existingUser);
+            when(existingUser.getEnabled()).thenReturn(Boolean.TRUE);
+            when(existingUser.getEmailAddress()).thenReturn("matt@example.com");
+            when(existingUser.getOpenIdUrl()).thenReturn("https://matt.example.org/");
+            when(userManager.getRoles(existingUser)).thenReturn(List.of("editor"));
+
+            service.resolveUser(oidcUser(Map.of(
+                    "preferred_username", "matt",
+                    "email", "matt@example.com",
+                    "email_verified", Boolean.TRUE)));
+
+            verify(existingUser).setOpenIdUrl(SUBJECT);
+            verify(userManager).saveUser(existingUser);
+        }
+    }
+
+    /**
      * Regression: a disabled or pending-activation account with the same
      * username must refuse the login, not fall through to provisioning and die
      * on the username unique constraint.
