@@ -240,6 +240,10 @@
   the page that calls it, or `#parse` the template that defines it. Library
   macros (`roller.vm`, `weblog.vm` and a site's own `roller-custom.vm`) stay
   global (#367).
+- **Configuration debug messages show property names without values**, so
+  DEBUG logging no longer writes passwords and secrets from
+  `roller-custom.properties` to the log, and weblog lookup errors print
+  handles on one line, as in 6.1.8.
 - **Entries with scripts or embeds open as HTML.** If an entry contains
   scripts, frames, embedded objects, event-handler attributes or
   `javascript:` links, the rich-text editor opens it in the HTML textarea
