@@ -196,6 +196,9 @@
   - The Emoticons plugin no longer changes text inside HTML tags or
     comments, so the `:x` in an attribute such as `xmlns:xlink` stays as it
     is; in an embedded SVG it used to become an emoji.
+- **Deleting a category that is already gone returns to the list.** Deleting
+  a category removed from another browser window showed an empty Delete
+  Category page; it now says the category was not found.
 
 ### Behaviour changes worth reading before upgrading
 
