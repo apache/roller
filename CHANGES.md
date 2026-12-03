@@ -73,6 +73,11 @@
   password in the profile, an administrator's reset, or disabling an account
   now logs out that user's other browsers at their next Roller UI page; the
   session that made the change stays logged in (#321).
+- **Removing a user's admin role takes effect at once.** A user who was
+  logged in when an administrator took away their admin role can no longer
+  open the Server Admin pages, the Planet pages or pages limited to `admin` by
+  a `security.access` rule, from their next request. Before, they kept that
+  access until they logged out or their session ended.
 - **Profiles of OpenID Connect users can be saved again.** Their random
   placeholder password was longer than BCrypt accepts, so saving the profile
   failed (#323).
