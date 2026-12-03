@@ -54,6 +54,8 @@
 
 ### Bug fixes
 
+- **The Permission Denied page links back into Roller.** It now ends with
+  links to the Main Menu and the site's home page.
 - **Mail subjects stay on one line.** Line breaks in an entry title or
   weblog name are sent as spaces in notification and invitation subjects.
 - **The comment filter works after editing a comment.** Saving a comment
