@@ -58,6 +58,10 @@
   links to the Main Menu and the site's home page.
 - **Mail subjects stay on one line.** Line breaks in an entry title or
   weblog name are sent as spaces in notification and invitation subjects.
+- **Password fields take long passwords.** The registration, profile and
+  user admin forms cut passwords off at 20 or 30 characters without saying
+  so. They now take the whole password, and a password over 72 bytes is
+  refused with a message.
 - **The comment filter works after editing a comment.** Saving a comment
   on the Comments page left the filter form with a used-up form token, so
   filtering then failed with an error.
