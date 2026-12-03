@@ -264,6 +264,10 @@
   permission to publish, media uploads over `uploads.file.maxsize` are
   refused with 413 before they're stored, and entries show the creator's
   email address only to the creator (also in MetaWeblog responses) (#316).
+- **XML-RPC and AtomPub refuse password logins when `authentication.method`
+  is `oidc`**, as the login form already does, so neither API can be used on
+  a site with only OpenID Connect login. With `db-oidc`, accounts that have a
+  Roller password can still use them.
 - **Search queries are limited to 256 characters**, and a query the search
   engine can't run finds nothing (#322).
 - **The OpenID Connect identity can't be changed from the profile or

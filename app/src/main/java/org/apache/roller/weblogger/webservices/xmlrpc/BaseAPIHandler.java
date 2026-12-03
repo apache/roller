@@ -25,6 +25,8 @@ import java.io.Serializable;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apache.roller.weblogger.config.AuthMethod;
+import org.apache.roller.weblogger.config.WebloggerConfig;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
 import org.apache.roller.weblogger.business.WebloggerFactory;
 import org.apache.roller.weblogger.business.UserManager;
@@ -150,6 +152,12 @@ public class BaseAPIHandler implements Serializable {
         // before looking anything up or checking a password.
         if (!WebloggerRuntimeConfig.getBooleanProperty("webservices.enableXmlRpc")) {
             throw new XmlRpcNotAuthorizedException(BLOGGERAPI_DISABLED_MSG);
+        }
+
+        // With only OpenID Connect login, accounts have no password to check,
+        // as for form login (RollerUserDetailsService).
+        if (WebloggerConfig.getAuthMethod() == AuthMethod.OIDC) {
+            throw new XmlRpcNotAuthorizedException(AUTHORIZATION_EXCEPTION_MSG);
         }
 
         User user = null;
