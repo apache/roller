@@ -263,6 +263,11 @@
   templates print them and written as plain text in feeds; commenter names
   and addresses are escaped in HTML notification emails; HTML comments are
   escaped unless the HTMLSubset plugin applies to them (#318).
+- **Templates no longer get users' email addresses.** `$user.emailAddress`
+  and the other user objects in templates, including the logged-in visitor,
+  no longer provide one, as in 6.1.8. Bundled themes don't use it. A custom
+  theme that does shows the reference itself, such as `$user.emailAddress`,
+  unless it's written `$!user.emailAddress` or inside an `#if`.
 - **Limits on uploads and fetched feeds.** Images with more pixels than
   `uploads.thumbnail.maxPixels` (50 million) are stored without a thumbnail
   (#315). Planet stops reading a feed past `planet.aggregator.fetch.maxBytes`
