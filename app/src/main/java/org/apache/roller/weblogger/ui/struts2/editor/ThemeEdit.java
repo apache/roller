@@ -149,6 +149,8 @@ public class ThemeEdit extends UIAction {
         // Are we dealing with a custom theme scenario?
         if (WeblogTheme.CUSTOM.equals(getThemeType())) {
             if (!isCustomThemeAllowed()) {
+                log.warn("Refused custom theme save for weblog '" + weblog.getHandle()
+                        + "' because custom themes are disabled");
                 return DENIED;
             }
 

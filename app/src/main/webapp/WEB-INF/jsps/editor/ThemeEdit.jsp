@@ -69,13 +69,14 @@
         <%-- you have shared theme X --%>
         <p class="lead">
             <s:text name="themeEditor.yourCurrentTheme"/>
-            <b><s:property value="actionWeblog.theme.name"/></b>
+            <b><s:property value="actionWeblog.theme.name"/></b><s:if test="customThemeAllowed">
             <s:if test="%{sharedThemeCustomStylesheet}">
                 <s:text name="themeEditor.yourCustomStylesheet"/>
             </s:if>
             <s:else>
                 <s:text name="themeEditor.yourThemeStyleSheet"/>
             </s:else>
+            </s:if>
         </p>
 
     </div>
@@ -162,6 +163,9 @@
 
         <div class="alert-warning" style="margin-top:3em; margin-bottom:2em; padding: 1em">
             <s:text name="themeEditor.proposedChangeToShared"/>
+            <s:if test="!customThemeAllowed">
+                <p class="mb-0 mt-2"><s:text name="themeEditor.proposedChangeToSharedNoCustom"/></p>
+            </s:if>
         </div>
 
         <%-- Preview and Update buttons --%>

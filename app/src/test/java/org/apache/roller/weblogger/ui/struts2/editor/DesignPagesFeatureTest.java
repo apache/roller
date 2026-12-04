@@ -28,7 +28,10 @@ import org.apache.roller.weblogger.business.WebloggerFactory;
 import org.apache.roller.weblogger.business.themes.SharedTheme;
 import org.apache.roller.weblogger.business.themes.ThemeManager;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
+import org.apache.roller.weblogger.pojos.ThemeTemplate;
+import org.apache.roller.weblogger.pojos.ThemeTemplate.ComponentType;
 import org.apache.roller.weblogger.pojos.Weblog;
+import org.apache.roller.weblogger.pojos.WeblogTemplate;
 import org.apache.roller.weblogger.pojos.WeblogTheme;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
 import org.apache.roller.weblogger.ui.struts2.util.UISecurityEnforced;
@@ -42,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -95,6 +98,7 @@ public class DesignPagesFeatureTest {
     @Test
     public void themeEditRefusesCustomThemeSaveWhenCustomThemesAreNotAllowed() {
         Weblog weblog = mock(Weblog.class);
+        when(weblog.getHandle()).thenReturn("myblog");
         ThemeEdit action = new ThemeEdit();
         action.setActionWeblog(weblog);
         action.setThemeType(WeblogTheme.CUSTOM);
@@ -107,7 +111,8 @@ public class DesignPagesFeatureTest {
                     .thenReturn(false);
 
             assertEquals(UIAction.DENIED, action.save());
-            verifyNoInteractions(weblog);
+            verify(weblog).getHandle();
+            verifyNoMoreInteractions(weblog);
             factory.verifyNoInteractions();
         }
     }
@@ -116,19 +121,24 @@ public class DesignPagesFeatureTest {
     public void themeEditAllowsSharedThemeSwitchWhenCustomThemesAreNotAllowed() throws Exception {
         Weblog weblog = mock(Weblog.class);
         WeblogTheme currentTheme = mock(WeblogTheme.class);
+        WeblogTheme updatedTheme = mock(WeblogTheme.class);
+        ThemeTemplate themeStylesheet = mock(ThemeTemplate.class);
+        WeblogTemplate customStylesheet = mock(WeblogTemplate.class);
         SharedTheme newTheme = mock(SharedTheme.class);
         Weblogger weblogger = mock(Weblogger.class);
         ThemeManager themeMgr = mock(ThemeManager.class);
         WeblogManager weblogMgr = mock(WeblogManager.class);
 
         when(weblog.getEditorTheme()).thenReturn("basic", "gaurav");
-        when(weblog.getTheme()).thenReturn(currentTheme);
-        when(currentTheme.getId()).thenReturn("gaurav");
-        when(currentTheme.getStylesheet()).thenReturn(null);
+        when(weblog.getTheme()).thenReturn(currentTheme, updatedTheme);
+        when(currentTheme.getId()).thenReturn("basic");
+        when(currentTheme.getStylesheet()).thenReturn(themeStylesheet);
+        when(updatedTheme.getId()).thenReturn("gaurav");
         when(newTheme.getName()).thenReturn("Gaurav");
         when(weblogger.getThemeManager()).thenReturn(themeMgr);
         when(weblogger.getWeblogManager()).thenReturn(weblogMgr);
         when(themeMgr.getTheme("gaurav")).thenReturn(newTheme);
+        when(weblogMgr.getTemplateByAction(weblog, ComponentType.STYLESHEET)).thenReturn(customStylesheet);
 
         ThemeEdit action = new ThemeEdit() {
             @Override
@@ -148,6 +158,8 @@ public class DesignPagesFeatureTest {
             factory.when(WebloggerFactory::getWeblogger).thenReturn(weblogger);
 
             assertEquals(ThemeEdit.INPUT, action.save());
+            verify(weblogMgr).getTemplateByAction(weblog, ComponentType.STYLESHEET);
+            verify(weblogMgr).removeTemplate(customStylesheet);
             verify(weblog).setEditorTheme("gaurav");
             verify(weblogMgr).saveWeblog(weblog);
             verify(weblogger).flush();
