@@ -57,7 +57,7 @@ limitations under the License.
         <slf4j.version>2.0.20</slf4j.version>
         <spring.version>7.0.10</spring.version>
         <spring.security.version>7.1.2</spring.security.version>
-        <struts.version>7.4.0</struts.version>
+        <struts.version>7.5.1</struts.version>
         <struts-bootstrap.version>6.2.0</struts-bootstrap.version>
         <bootstrap.version>5.3.8</bootstrap.version>
         <bootstrap-icons.version>1.13.2</bootstrap-icons.version>
