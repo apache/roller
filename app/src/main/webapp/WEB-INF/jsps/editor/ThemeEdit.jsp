@@ -45,6 +45,7 @@
             </div>
         </div>
 
+        <s:if test="customThemeAllowed">
         <div class="col-6">
             <div class="card">
                 <div class="card-body" id="customChooser">
@@ -57,6 +58,7 @@
                 </div>
             </div>
         </div>
+        </s:if>
 
     </div>
 
@@ -119,6 +121,7 @@
 
     <%-- ================================================= --%>
 
+    <s:if test="customThemeAllowed">
     <div id="sharedChangeToCustom" style="display:none;">
 
         <div class="alert-warning" style="margin-top:3em; margin-bottom:2em; padding: 1em">
@@ -145,6 +148,7 @@
         </div>
 
     </div>
+    </s:if>
 
     <%-- ================================================= --%>
 
@@ -188,7 +192,12 @@
 
         <s:if test="customTheme">
         originalType = "custom"
+        <s:if test="customThemeAllowed">
         updateView($('#customRadio'));
+        </s:if>
+        <s:else>
+        $('#customNoChange').show();
+        </s:else>
         previewImage($('#themeSelector').val());
         </s:if>
 
@@ -235,8 +244,13 @@
 
         if ( originalType === "custom" ) {
             $("#sharedRadio").prop("checked", false);
-            $("#customRadio").prop("checked", true);
-            updateView($("#customRadio"));
+            if ($("#customRadio").length) {
+                $("#customRadio").prop("checked", true);
+                updateView($("#customRadio"));
+            } else {
+                $('#sharedChooser').css("background", "white");
+                $('#customNoChange').show();
+            }
 
         } else {
             $("#sharedRadio").prop("checked", true);

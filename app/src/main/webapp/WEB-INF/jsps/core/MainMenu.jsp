@@ -123,23 +123,21 @@
                 <%-- Only admins get access to theme and config settings --%>
                 <s:if test='#perms.hasAction("admin")'>
 
-                    <%-- And only show theme option if custom themes are enabled --%>
-                    <s:if test="getProp('themes.customtheme.allowed')">
-                        <s:if test="#perms.weblog.editorTheme == 'custom'">
-                            <s:url action="templates" namespace="/roller-ui/authoring" var="weblogTheme">
-                                <s:param name="weblog" value="#perms.weblog.handle" />
-                            </s:url>
-                        </s:if>
-                        <s:else>
-                            <s:url action="themeEdit" namespace="/roller-ui/authoring" var="weblogTheme">
-                                <s:param name="weblog" value="#perms.weblog.handle" />
-                            </s:url>
-                        </s:else>
-                        <a href="<s:property value="weblogTheme" />" class="btn btn-outline-secondary">
-                            <span class="bi bi-eye" aria-hidden="true"></span>
-                            <s:text name="yourWebsites.theme" />
-                        </a>
+                    <%-- Link to templates only when custom themes are enabled and active; otherwise themeEdit --%>
+                    <s:if test="getBooleanProp('themes.customtheme.allowed') && #perms.weblog.editorTheme == 'custom'">
+                        <s:url action="templates" namespace="/roller-ui/authoring" var="weblogTheme">
+                            <s:param name="weblog" value="#perms.weblog.handle" />
+                        </s:url>
                     </s:if>
+                    <s:else>
+                        <s:url action="themeEdit" namespace="/roller-ui/authoring" var="weblogTheme">
+                            <s:param name="weblog" value="#perms.weblog.handle" />
+                        </s:url>
+                    </s:else>
+                    <a href="<s:property value="weblogTheme" />" class="btn btn-outline-secondary">
+                        <span class="bi bi-eye" aria-hidden="true"></span>
+                        <s:text name="yourWebsites.theme" />
+                    </a>
                     
                     <%-- settings button --%>
                     <s:url action="weblogConfig" namespace="/roller-ui/authoring" var="manageWeblog">
