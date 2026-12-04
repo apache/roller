@@ -68,19 +68,19 @@
 
     <s:if test="authMethod != 'LDAP'">
 
-        <h2><s:text name="userRegister.heading.authentication" /></h2>
-
         <s:if test="authMethod == 'ROLLERDB' || authMethod == 'DB_OIDC'">
+
+            <h2><s:text name="userRegister.heading.authentication" /></h2>
 
             <s:password label="%{getText('userSettings.password')}"
                          tooltip="%{getText('userRegister.tip.password')}"
                          onkeyup="onChange()"
-                         name="bean.passwordText" size="20" maxlength="20" />
+                         name="bean.passwordText" size="20" />
 
             <s:password label="%{getText('userSettings.passwordConfirm')}"
                          tooltip="%{getText('userRegister.tip.passwordConfirm')}"
                          onkeyup="onChange()"
-                         name="bean.passwordConfirm" size="20" maxlength="20" />
+                         name="bean.passwordConfirm" size="20" />
 
         </s:if>
         <s:else>

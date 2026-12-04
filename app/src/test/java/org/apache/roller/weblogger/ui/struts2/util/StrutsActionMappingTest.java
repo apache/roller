@@ -17,17 +17,21 @@
 package org.apache.roller.weblogger.ui.struts2.util;
 
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import jakarta.servlet.ServletContext;
 
+import org.apache.roller.weblogger.pojos.GlobalPermission;
 import org.apache.struts2.config.RuntimeConfiguration;
+import org.apache.struts2.config.entities.ActionConfig;
 import org.apache.struts2.dispatcher.Dispatcher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -71,5 +75,30 @@ class StrutsActionMappingTest {
                 "/roller-ui/install");
 
         assertEquals(expected, namespaces);
+    }
+
+    /**
+     * The admin pages check the administrator role in Roller's database on
+     * each request, as well as the URL rule, which goes by the roles the login
+     * started with.
+     */
+    @Test
+    void adminActionsNeedAnAdministrator() throws ReflectiveOperationException {
+        Map<String, ActionConfig> admin = dispatcher.getConfigurationManager().getConfiguration()
+                .getRuntimeConfiguration().getActionConfigs().get("/roller-ui/admin");
+
+        Set<String> classes = new TreeSet<>();
+        for (ActionConfig action : admin.values()) {
+            // not the actions the package inherits from the main UI
+            if ("weblogger-admin".equals(action.getPackageName())) {
+                classes.add(action.getClassName());
+            }
+        }
+        assertTrue(classes.size() >= 8, "admin actions found: " + classes);
+        for (String className : classes) {
+            UIAction action = (UIAction) Class.forName(className).getDeclaredConstructor().newInstance();
+            assertTrue(action.requiredGlobalPermissionActions().contains(GlobalPermission.ADMIN),
+                    className + " must require an administrator");
+        }
     }
 }

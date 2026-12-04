@@ -23,6 +23,8 @@ import org.apache.roller.weblogger.business.URLStrategy;
 import org.apache.roller.weblogger.business.UserManager;
 import org.apache.roller.weblogger.business.Weblogger;
 import org.apache.roller.weblogger.business.WebloggerFactory;
+import org.apache.roller.weblogger.config.AuthMethod;
+import org.apache.roller.weblogger.config.WebloggerConfig;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
 import org.apache.roller.weblogger.pojos.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -134,6 +136,31 @@ class RollerAtomHandlerTest {
             RollerAtomHandler handler = new RollerAtomHandler(request, response);
 
             assertNotNull(handler.getAuthenticatedUsername());
+        }
+    }
+
+    /** With only OpenID Connect login, accounts have no password to check. */
+    @Test
+    void basicAuthIsRefusedWhenOnlyOidcLoginIsAllowed() {
+        String credentials = Base64.getEncoder().encodeToString(
+                (USER_NAME + ":" + PASSWORD).getBytes(StandardCharsets.UTF_8));
+        when(request.getHeader("Authorization")).thenReturn("Basic " + credentials);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        when(encoder.matches(PASSWORD, PASSWORD)).thenReturn(true);
+
+        try (MockedStatic<WebloggerFactory> factory = mockStatic(WebloggerFactory.class);
+             MockedStatic<WebloggerRuntimeConfig> config = mockStatic(WebloggerRuntimeConfig.class);
+             MockedStatic<RollerContext> context = mockStatic(RollerContext.class);
+             MockedStatic<WebloggerConfig> startup = mockStatic(WebloggerConfig.class)) {
+            startup.when(WebloggerConfig::getAuthMethod).thenReturn(AuthMethod.OIDC);
+            factory.when(WebloggerFactory::getWeblogger).thenReturn(weblogger);
+            config.when(() -> WebloggerRuntimeConfig.getProperty("webservices.atomPubAuth"))
+                    .thenReturn("  BaSiC  ");
+            context.when(RollerContext::getPasswordEncoder).thenReturn(encoder);
+
+            RollerAtomHandler handler = new RollerAtomHandler(request, response);
+
+            assertNull(handler.getAuthenticatedUsername());
         }
     }
 

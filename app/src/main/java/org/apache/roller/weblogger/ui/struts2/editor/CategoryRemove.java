@@ -90,6 +90,12 @@ public class CategoryRemove extends UIAction {
      */
     @Override
     public String execute() {
+        // The category may be gone already, for example deleted from another
+        // browser window, so send the user back to the category list.
+        if (getCategory() == null) {
+            addError("categoryForm.notFound");
+            return ERROR;
+        }
         try {
             // Build list of categories that the removed category's blog entries (if any) can be moved to
             WeblogEntryManager wmgr = WebloggerFactory.getWeblogger().getWeblogEntryManager();
