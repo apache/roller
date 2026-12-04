@@ -87,7 +87,8 @@ public class JPAPersistenceStrategy {
                         || key.startsWith("eclipselink.")
                         || key.startsWith("hibernate.")) {
                     String value = WebloggerConfig.getProperty(key);
-                    logger.info(key + ": " + value);
+                    // names only: an operator may put credentials here
+                    logger.info("Setting persistence property " + key);
                     emfProps.setProperty(key, value);
                 }
             }

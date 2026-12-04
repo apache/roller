@@ -30,6 +30,7 @@ import javax.imageio.ImageIO;
 
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 
 import org.junit.jupiter.api.Assertions;
@@ -41,12 +42,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The path a brand new Roller install puts its first visitor through: register
- * an account, sign in, create a weblog, then publish and read back an entry,
+ * an account, sign in, create a weblog and use the Gaurav theme's Categories
+ * menu from the keyboard, then publish and read back an entry,
  * comment on it as the author and as a visitor,
  * upload a media file (the first user is the admin, so the journey also turns
  * file uploads on, which Roller ships disabled), and finally use the authoring
  * dialogs: add a category, cancel an entry delete, and insert the media file
- * into a new entry.
+ * into a new entry. An entry with HTML the rich editor would change opens in
+ * the HTML textarea, which warns before leaving once it is edited.
  *
  * <p>This is the journey the old Selenium suite covered. Roller only accepts
  * registrations on an install with no users yet, so the test skips when the
@@ -96,6 +99,7 @@ class NewUserJourneyIT extends BaseIT {
     private static final String GLOBAL_CONFIG_PAGE = "roller-ui/admin/globalConfig.rol";
     private static final String UPLOADS_ENABLED = "input[name='uploads.enabled']";
     private static final String GLOBAL_CONFIG_SAVE = "#saveButton";
+    private static final String HTML_SUBSET_PLUGIN = "input[name='commentPlugins'][value='HTMLSubset']";
 
     // media file upload form
     private static final String MEDIA_UPLOAD_PAGE = "roller-ui/authoring/mediaFileAdd.rol?weblog=" + BLOG_HANDLE;
@@ -134,6 +138,7 @@ class NewUserJourneyIT extends BaseIT {
         register();
         signIn();
         createWeblog();
+        useGauravCategoriesMenuFromKeyboard();
         assertRetiredPingPagesAreUnavailable();
         publishEntry(BLOG_HANDLE, ENTRY_TITLE, ENTRY_TEXT);
         assertEntryOnBlog(BLOG_HANDLE, ENTRY_TITLE, ENTRY_TEXT);
@@ -143,6 +148,7 @@ class NewUserJourneyIT extends BaseIT {
         importBookmarks();
         addCategoryThroughDialog(BLOG_HANDLE, CATEGORY_NAME);
         cancelEntryDeleteDialog(BLOG_HANDLE, ENTRY_TITLE);
+        editEntryInTheHtmlTextarea(BLOG_HANDLE);
         insertMediaFileThroughDialog(BLOG_HANDLE);
         assertPublishingTimeOnOneLine();
     }
@@ -254,11 +260,63 @@ class NewUserJourneyIT extends BaseIT {
         assertThat(page.getByText(BLOG_NAME).first()).isVisible();
     }
 
+    /**
+     * The Gaurav theme's Categories menu, now plain JavaScript, keeps the
+     * keyboard behaviour of Bootstrap's dropdown: Arrow Down or Space opens it,
+     * Arrow Down moves through its links, Arrow Up moves back, and Escape
+     * closes it and returns focus to the toggle. Opening it with a click
+     * focuses the toggle, so the arrow keys work then too. A new weblog has
+     * several categories, so the menu is there.
+     */
+    private void useGauravCategoriesMenuFromKeyboard() {
+        goTo("roller-ui/authoring/preview/" + BLOG_HANDLE + "/?theme=gaurav");
+        Locator dropdown = page.locator("li.dropdown");
+        Locator toggle = dropdown.locator("[data-toggle='dropdown']");
+        Locator items = dropdown.locator(".dropdown-menu a");
+        Pattern open = Pattern.compile("\\bopen\\b");
+
+        toggle.focus();
+        page.keyboard().press("ArrowDown");
+        assertThat(dropdown).hasClass(open);
+        assertThat(toggle).hasAttribute("aria-expanded", "true");
+        page.keyboard().press("ArrowDown");
+        assertThat(items.nth(0)).isFocused();
+        page.keyboard().press("ArrowDown");
+        assertThat(items.nth(1)).isFocused();
+        page.keyboard().press("ArrowUp");
+        assertThat(items.nth(0)).isFocused();
+
+        page.keyboard().press("Escape");
+        assertThat(dropdown).not().hasClass(open);
+        assertThat(toggle).hasAttribute("aria-expanded", "false");
+        assertThat(toggle).isFocused();
+
+        page.keyboard().press(" ");
+        assertThat(dropdown).hasClass(open);
+        page.keyboard().press("Escape");
+        assertThat(dropdown).not().hasClass(open);
+
+        // A click focuses the toggle too, which Safari doesn't do for links
+        // by itself, so the arrow keys work after a click.
+        toggle.blur();
+        toggle.click();
+        assertThat(dropdown).hasClass(open);
+        assertThat(toggle).isFocused();
+        page.keyboard().press("ArrowDown");
+        assertThat(items.nth(0)).isFocused();
+        toggle.click();
+        assertThat(dropdown).not().hasClass(open);
+    }
+
     private void enableUploads() {
         goTo(GLOBAL_CONFIG_PAGE);
+        // HTMLSubset is the default comment plugin, and saving the page must
+        // keep it enabled
+        assertThat(page.locator(HTML_SUBSET_PLUGIN)).isChecked();
         page.locator(UPLOADS_ENABLED).check();
         page.locator(GLOBAL_CONFIG_SAVE).click();
         assertThat(page.locator(UPLOADS_ENABLED)).isChecked();
+        assertThat(page.locator(HTML_SUBSET_PLUGIN)).isChecked();
     }
 
     private void uploadMediaFile() {
