@@ -35,9 +35,13 @@ import jakarta.servlet.ServletContext;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apache.roller.weblogger.WebloggerException;
+import org.apache.roller.weblogger.business.UserManager;
 import org.apache.roller.weblogger.business.WebloggerFactory;
 import org.apache.roller.weblogger.config.AuthMethod;
 import org.apache.roller.weblogger.config.WebloggerConfig;
+import org.apache.roller.weblogger.pojos.GlobalPermission;
+import org.apache.roller.weblogger.pojos.User;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -99,11 +103,7 @@ public class SecurityConfig {
 
     private static final String LDAP_ENV_PREFIX = "users.ldap.env.";
 
-    private static final AuthorizationManager<RequestAuthorizationContext> ADMIN_OR_EDITOR =
-            AuthorityAuthorizationManager.hasAnyAuthority("admin", "editor");
-
-    private static final AuthorizationManager<RequestAuthorizationContext> ADMIN =
-            AuthorityAuthorizationManager.hasAuthority("admin");
+    private static final String ADMIN_ROLE = "admin";
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -148,17 +148,19 @@ public class SecurityConfig {
         // to pass both. The login endpoints and the files the login page loads
         // are left out of them, so a rule for /** can't lock everyone out.
         AuthorizationManager<RequestAuthorizationContext> site =
-                new SiteAccess(siteAccessRules(), SETUP_PATHS, this::setupInProgress);
+                new SiteAccess(withCurrentRoles(siteAccessRules()), SETUP_PATHS, this::setupInProgress);
+        AuthorizationManager<RequestAuthorizationContext> adminOrEditor = currentRoles(ADMIN_ROLE, "editor");
+        AuthorizationManager<RequestAuthorizationContext> admin = currentRoles(ADMIN_ROLE);
         http.authorizeHttpRequests(requests -> requests
                 .requestMatchers(LOGIN_PAGE, LOGIN_PROCESSING_URL, "/roller-ui/logout.rol",
                         "/oauth2/**", "/login/oauth2/**", "/favicon.*").permitAll()
-                .requestMatchers("/roller-ui/login-redirect**").access(allOf(site, ADMIN_OR_EDITOR))
-                .requestMatchers("/roller-ui/profile**").access(allOf(site, ADMIN_OR_EDITOR))
-                .requestMatchers("/roller-ui/createWeblog**").access(allOf(site, ADMIN_OR_EDITOR))
-                .requestMatchers("/roller-ui/menu**").access(allOf(site, ADMIN_OR_EDITOR))
-                .requestMatchers("/roller-ui/authoring/**").access(allOf(site, ADMIN_OR_EDITOR))
-                .requestMatchers("/roller-ui/admin/**").access(allOf(site, ADMIN))
-                .requestMatchers("/rewrite-status*").access(allOf(site, ADMIN))
+                .requestMatchers("/roller-ui/login-redirect**").access(allOf(site, adminOrEditor))
+                .requestMatchers("/roller-ui/profile**").access(allOf(site, adminOrEditor))
+                .requestMatchers("/roller-ui/createWeblog**").access(allOf(site, adminOrEditor))
+                .requestMatchers("/roller-ui/menu**").access(allOf(site, adminOrEditor))
+                .requestMatchers("/roller-ui/authoring/**").access(allOf(site, adminOrEditor))
+                .requestMatchers("/roller-ui/admin/**").access(allOf(site, admin))
+                .requestMatchers("/rewrite-status*").access(allOf(site, admin))
                 .anyRequest().access(site));
 
         http.authenticationProvider(loginProvider(userDetailsService, passwordEncoder));
@@ -245,6 +247,69 @@ public class SecurityConfig {
     public static boolean rememberMeEnabled() {
         return WebloggerConfig.getBooleanProperty("rememberme.enabled")
                 && WebloggerConfig.getAuthMethod() != AuthMethod.LDAP;
+    }
+
+    /**
+     * Allows a login that holds one of the roles. A login keeps the roles it
+     * had when it started, so a login holding the admin role also needs its
+     * user to be an administrator now: taking the role away takes effect on
+     * the user's next request, without ending their session.
+     */
+    AuthorizationManager<RequestAuthorizationContext> currentRoles(String... roles) {
+        AuthorizationManager<RequestAuthorizationContext> held =
+                AuthorityAuthorizationManager.hasAnyAuthority(roles);
+        return (authentication, context) -> {
+            AuthorizationResult result = held.authorize(authentication, context);
+            if (result == null || !result.isGranted()) {
+                return result;
+            }
+            // another role the login holds is enough, without asking the
+            // database about the admin role
+            Authentication login = authentication.get();
+            boolean holdsAdmin = false;
+            for (String role : roles) {
+                boolean holds = login.getAuthorities().stream()
+                        .anyMatch(authority -> role.equals(authority.getAuthority()));
+                if (!holds) {
+                    continue;
+                }
+                if (!ADMIN_ROLE.equals(role)) {
+                    return result;
+                }
+                holdsAdmin = true;
+            }
+            return holdsAdmin && isAdministrator(login) ? result : new AuthorizationDecision(false);
+        };
+    }
+
+    /** The security.access.* rules, checking the admin role the same way. */
+    List<AccessRule> withCurrentRoles(List<AccessRule> rules) {
+        return rules.stream()
+                .map(rule -> new AccessRule(rule.key(), rule.pattern(), rule.matcher(), rule.authorities(),
+                        currentRoles(rule.authorities())))
+                .toList();
+    }
+
+    /**
+     * Whether the user a login belongs to is an administrator in Roller now.
+     * Before Roller is set up there is no database to ask, so the login's own
+     * roles stand. A failed lookup refuses. Not a bean, so tests can override
+     * it.
+     */
+    boolean isAdministrator(Authentication login) {
+        if (!WebloggerFactory.isBootstrapped()) {
+            return true;
+        }
+        try {
+            UserManager umgr = WebloggerFactory.getWeblogger().getUserManager();
+            // only finds enabled users
+            User user = umgr.getUserByUserName(login.getName());
+            return user != null && umgr.checkPermission(
+                    new GlobalPermission(List.of(GlobalPermission.ADMIN)), user);
+        } catch (WebloggerException e) {
+            log.error("Could not check whether " + login.getName() + " is an administrator", e);
+            return false;
+        }
     }
 
     /**

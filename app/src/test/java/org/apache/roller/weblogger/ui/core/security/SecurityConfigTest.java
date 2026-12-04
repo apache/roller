@@ -29,6 +29,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -49,6 +50,7 @@ import org.springframework.mock.web.MockServletContext;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.core.userdetails.User;
@@ -84,9 +86,34 @@ class SecurityConfigTest {
     private static final String PASS = "PASS";
     private static final String LOGIN = "302 /roller-ui/login.rol";
 
+    /**
+     * Roller's configuration, taking each login's admin role as it is. The
+     * logins here have no Roller users; AdministratorRoleTest covers the
+     * lookup.
+     */
+    @Configuration
+    static class AsConfigured extends SecurityConfig {
+        @Override
+        boolean isAdministrator(Authentication login) {
+            return true;
+        }
+    }
+
+    /** A Roller where the users of logins that carry the admin role are no longer administrators. */
+    @Configuration
+    static class AdminRoleTakenAway extends SecurityConfig {
+        static final AtomicInteger checks = new AtomicInteger();
+
+        @Override
+        boolean isAdministrator(Authentication login) {
+            checks.incrementAndGet();
+            return false;
+        }
+    }
+
     /** A configuration whose database login knows one editor, bob/secret, on a Roller that is set up. */
     @Configuration
-    static class WithUser extends SecurityConfig {
+    static class WithUser extends AsConfigured {
         @Override
         boolean setupInProgress() {
             return false;
@@ -102,7 +129,7 @@ class SecurityConfigTest {
 
     /** A Roller still being installed. */
     @Configuration
-    static class DuringSetup extends SecurityConfig {
+    static class DuringSetup extends AsConfigured {
         @Override
         boolean setupInProgress() {
             return true;
@@ -111,7 +138,7 @@ class SecurityConfigTest {
 
     /** One editor, carol/secret, whose password is an unsalted SHA-1 hash from an old Roller. */
     @Configuration
-    static class WithLegacyUser extends SecurityConfig {
+    static class WithLegacyUser extends AsConfigured {
         static final InMemoryUserDetailsManager USERS = new InMemoryUserDetailsManager();
 
         @Override
@@ -181,7 +208,7 @@ class SecurityConfigTest {
         };
         return Stream.of(table).map(row -> DynamicTest.dynamicTest(String.join(" ", row[0], row[1], row[2], row[3]),
                 () -> {
-                    FilterChainProxy chain = chain(SecurityConfig.class);
+                    FilterChainProxy chain = chain(AsConfigured.class);
                     MockHttpServletRequest request = request(row[0], row[1], row[2]);
                     request.setDispatcherType(DispatcherType.valueOf(row[3]));
                     assertEquals(row[4], outcome(chain, request, new MockHttpServletResponse()));
@@ -190,7 +217,7 @@ class SecurityConfigTest {
 
     @Test
     void pagesGetSecurityHeadersButStaticFilesAndAnonymousPagesNoSession() throws Exception {
-        FilterChainProxy chain = chain(SecurityConfig.class);
+        FilterChainProxy chain = chain(AsConfigured.class);
 
         MockHttpServletRequest page = request("GET", "/myblog/entry/hello", "");
         MockHttpServletResponse pageResponse = new MockHttpServletResponse();
@@ -206,7 +233,7 @@ class SecurityConfigTest {
 
     @Test
     void rollersStaticFilesSkipTheChain() throws Exception {
-        FilterChainProxy chain = chain(SecurityConfig.class);
+        FilterChainProxy chain = chain(AsConfigured.class);
         for (String path : new String[] {"/roller-ui/styles/roller.css", "/roller-ui/scripts/date-fields.js",
                 "/roller-ui/images/feather.svg", "/roller-ui/theme/tan/menutab-sel.gif", "/theme/scripts/roller.js",
                 "/webjars/jquery/4.0.0/jquery.min.js", "/images/roller-logo.png"}) {
@@ -320,10 +347,45 @@ class SecurityConfigTest {
     }
 
     @Test
+    void aLoginWhoseAdminRoleWasTakenAwayIsRefusedAdminPages() throws Exception {
+        setProperty("security.access./fam/**", "family, admin");
+        FilterChainProxy chain = chain(AdminRoleTakenAway.class);
+
+        assertEquals("403 null", outcome(chain, request("GET", "/roller-ui/admin/userAdmin.rol", "admin"),
+                new MockHttpServletResponse()));
+        assertEquals("403 null", outcome(chain, request("GET", "/rewrite-status", "admin"),
+                new MockHttpServletResponse()));
+        assertEquals("403 null", outcome(chain, request("GET", "/fam/entry/x", "admin"),
+                new MockHttpServletResponse()));
+        // roles other than admin are taken as the login carries them
+        assertEquals(PASS, outcome(chain, request("GET", "/roller-ui/menu.rol", "editor"),
+                new MockHttpServletResponse()));
+        assertEquals(PASS, outcome(chain, request("GET", "/fam/entry/x", "family"),
+                new MockHttpServletResponse()));
+    }
+
+    @Test
+    void anotherRoleIsEnoughWithoutCheckingTheAdminRole() throws Exception {
+        setProperty("security.access./fam/**", "admin, family");
+        AdminRoleTakenAway.checks.set(0);
+        FilterChainProxy chain = chain(AdminRoleTakenAway.class);
+
+        assertEquals(PASS, outcome(chain, request("GET", "/roller-ui/menu.rol", "admin", "editor"),
+                new MockHttpServletResponse()));
+        assertEquals(PASS, outcome(chain, request("GET", "/fam/entry/x", "admin", "family"),
+                new MockHttpServletResponse()));
+        assertEquals(0, AdminRoleTakenAway.checks.get(), "the admin role was looked up");
+
+        assertEquals("403 null", outcome(chain, request("GET", "/roller-ui/menu.rol", "admin"),
+                new MockHttpServletResponse()));
+        assertEquals(1, AdminRoleTakenAway.checks.get());
+    }
+
+    @Test
     void siteAccessRulesIgnoreCase() throws Exception {
         setProperty("security.access./fam", "family");
         setProperty("security.access./fam/**", "family, admin");
-        FilterChainProxy chain = chain(SecurityConfig.class);
+        FilterChainProxy chain = chain(AsConfigured.class);
 
         assertEquals(LOGIN, outcome(chain, request("GET", "/fam", ""), new MockHttpServletResponse()));
         assertEquals(LOGIN, outcome(chain, request("GET", "/fam/entry/x", ""), new MockHttpServletResponse()));
@@ -478,7 +540,7 @@ class SecurityConfigTest {
     @Test
     void siteAccessRulesCannotOpenRollerPages() throws Exception {
         setProperty("security.access./**", "member, editor");
-        FilterChainProxy chain = chain(SecurityConfig.class);
+        FilterChainProxy chain = chain(AsConfigured.class);
 
         assertEquals(PASS, outcome(chain, request("GET", "/myblog/", "member"), new MockHttpServletResponse()));
         assertEquals(LOGIN, outcome(chain, request("GET", "/myblog/", ""), new MockHttpServletResponse()));
@@ -495,7 +557,7 @@ class SecurityConfigTest {
     @Test
     void siteAccessRulesCanNarrowRollerPages() throws Exception {
         setProperty("security.access./roller-ui/authoring/**", "admin");
-        FilterChainProxy chain = chain(SecurityConfig.class);
+        FilterChainProxy chain = chain(AsConfigured.class);
 
         assertEquals("403 null", outcome(chain,
                 request("GET", "/roller-ui/authoring/entries.rol", "editor"), new MockHttpServletResponse()));
@@ -563,7 +625,7 @@ class SecurityConfigTest {
     void theMostSpecificSiteAccessRuleApplies() throws Exception {
         setProperty("security.access./{handle}/drafts/**", "admin");
         setProperty("security.access./public/drafts/**", "editor");
-        FilterChainProxy chain = chain(SecurityConfig.class);
+        FilterChainProxy chain = chain(AsConfigured.class);
 
         assertEquals(PASS, outcome(chain,
                 request("GET", "/public/drafts/x", "editor"), new MockHttpServletResponse()));
@@ -647,7 +709,7 @@ class SecurityConfigTest {
     void secureLoginRedirectsToHttps() throws Exception {
         setProperty("securelogin.enabled", "true");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        outcome(chain(SecurityConfig.class), request("GET", "/roller-ui/menu.rol", ""), response);
+        outcome(chain(AsConfigured.class), request("GET", "/roller-ui/menu.rol", ""), response);
         assertEquals("https://localhost/roller-ui/login.rol", response.getRedirectedUrl());
     }
 
@@ -715,13 +777,15 @@ class SecurityConfigTest {
         return ctx;
     }
 
-    private MockHttpServletRequest request(String method, String path, String role) {
+    private MockHttpServletRequest request(String method, String path, String role, String... moreRoles) {
         MockHttpServletRequest request = new MockHttpServletRequest(servletContext, method, path);
         if (!role.isEmpty()) {
+            List<String> roles = new ArrayList<>(List.of(role));
+            roles.addAll(List.of(moreRoles));
             MockHttpSession session = new MockHttpSession(servletContext);
             session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                     new SecurityContextImpl(UsernamePasswordAuthenticationToken.authenticated(
-                            role, null, AuthorityUtils.createAuthorityList(role))));
+                            role, null, AuthorityUtils.createAuthorityList(roles))));
             request.setSession(session);
         }
         return request;
