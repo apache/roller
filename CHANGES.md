@@ -54,14 +54,25 @@
 
 ### Bug fixes
 
+- **The Permission Denied page links back into Roller.** It now ends with
+  links to the Main Menu and the site's home page.
+- **Mail subjects stay on one line.** Line breaks in an entry title or
+  weblog name are sent as spaces in notification and invitation subjects.
+- **Password fields take long passwords.** The registration, profile and
+  user admin forms cut passwords off at 20 or 30 characters without saying
+  so. They now take the whole password, and a password over 72 bytes is
+  refused with a message.
 - **The comment filter works after editing a comment.** Saving a comment
   on the Comments page left the filter form with a used-up form token, so
   filtering then failed with an error.
 - **New passwords can't be the external-login placeholder.** Registration,
   the profile page and user administration refuse
   `users.passwords.externalAuthValue` (by default `<externalAuth>`) as a
-  password, and it never works as one. An administrator can set a new password
-  for an account that used it (#304).
+  password, and it never works as one. When you change that setting, list its
+  earlier values in the new `users.passwords.externalAuthValue.previous`
+  (comma-separated) so they're treated the same. A login refused for this
+  reason is logged, and an administrator can set a new password for an
+  account that used one (#304, #364).
 - **Roller UI stylesheets, scripts and images don't start a session** (#310).
 - **The LDAP comment authenticator escapes the commenter's user name** when
   it builds the bind name (#322).
@@ -192,6 +203,9 @@
   - The Emoticons plugin no longer changes text inside HTML tags or
     comments, so the `:x` in an attribute such as `xmlns:xlink` stays as it
     is; in an embedded SVG it used to become an emoji.
+- **Deleting a category that is already gone returns to the list.** Deleting
+  a category removed from another browser window showed an empty Delete
+  Category page; it now says the category was not found.
 
 ### Behaviour changes worth reading before upgrading
 
@@ -201,12 +215,6 @@
   any file's original path. Authors still manage their own media files,
   including uploads migrated from older versions.
 
-- **The security model trusts the Admins of an aggregated front-page
-  weblog.** With `site.frontpage.weblog.aggregated=true` and custom themes
-  on, that weblog's templates can read the whole site through `$site` and
-  `$planet`, so its Admins are trusted for what those templates read. Only a
-  global admin can assign them; review them before turning aggregation on
-  (`docs/security-model.md`).
 - **Templates see only published entries and approved comments.**
   `$weblog.getWeblogEntry(anchor)` in a custom template, and the same call on
   a weblog reached through `$site`, now returns null for draft, pending and
@@ -214,11 +222,14 @@
   published entries, and an entry's `getComments(...)` only approved comments,
   whatever arguments the template passes.
 
-- **Only global admins manage Admin on the aggregated front-page weblog.**
-  With `site.frontpage.weblog.aggregated=true`, that weblog's templates can
-  read the whole site, so granting, removing or inviting an Admin there now
-  needs a global admin. Before turning aggregation on, review who is Admin
-  on the front-page weblog.
+- **The Admins of an aggregated front-page weblog are trusted, and only global
+  admins manage them.** With `site.frontpage.weblog.aggregated=true` and
+  custom themes on, that weblog's templates can read the whole site through
+  `$site` and `$planet`, so the security model trusts its Admins for what
+  those templates read. While aggregation is on, only a global admin can
+  grant, invite, change or remove Admin there. Review that weblog's Admins
+  and pending invitations whenever you turn aggregation on or change the
+  front-page weblog (`docs/security-model.md`).
 
 - **The front-page weblog's other Admins can't resign, and an invitation
   offers one role.** While aggregation is on, only a global admin can remove
@@ -239,6 +250,11 @@
   the page that calls it, or `#parse` the template that defines it. Library
   macros (`roller.vm`, `weblog.vm` and a site's own `roller-custom.vm`) stay
   global (#367).
+- **Configuration log messages show property names without values**, so
+  DEBUG logging no longer writes passwords and secrets from
+  `roller-custom.properties` to the log, and neither does the INFO message
+  for JPA properties set there. Weblog lookup errors print handles on one
+  line, as in 6.1.8.
 - **Entries with scripts or embeds open as HTML.** If an entry contains
   scripts, frames, embedded objects, event-handler attributes or
   `javascript:` links, the rich-text editor opens it in the HTML textarea
@@ -247,20 +263,37 @@
   templates print them and written as plain text in feeds; commenter names
   and addresses are escaped in HTML notification emails; HTML comments are
   escaped unless the HTMLSubset plugin applies to them (#318).
+- **Templates no longer get users' email addresses.** `$user.emailAddress`
+  and the other user objects in templates, including the logged-in visitor,
+  no longer provide one, as in 6.1.8. Bundled themes don't use it. A custom
+  theme that does shows the reference itself, such as `$user.emailAddress`,
+  unless it's written `$!user.emailAddress` or inside an `#if`.
 - **Limits on uploads and fetched feeds.** Images with more pixels than
   `uploads.thumbnail.maxPixels` (50 million) are stored without a thumbnail
   (#315). Planet stops reading a feed past `planet.aggregator.fetch.maxBytes`
   (5 MB) or `planet.aggregator.fetch.maxSeconds` (30 seconds), and fetches
   only http and https URLs (#314).
+- **Blogger and MetaWeblog return at most 200 recent entries**, including
+  when the requested count is zero or negative, as in 6.1.8.
 - **AtomPub checks.** Publishing an entry through an AtomPub update needs the
   permission to publish, media uploads over `uploads.file.maxsize` are
   refused with 413 before they're stored, and entries show the creator's
   email address only to the creator (also in MetaWeblog responses) (#316).
+- **XML-RPC and AtomPub refuse password logins when `authentication.method`
+  is `oidc`**, as the login form already does, so neither API can be used on
+  a site with only OpenID Connect login. With `db-oidc`, accounts that have a
+  Roller password can still use them.
 - **Search queries are limited to 256 characters**, and a query the search
   engine can't run finds nothing (#322).
 - **The OpenID Connect identity can't be changed from the profile or
   registration forms**; only Roller's OpenID Connect login sets it (#322).
 - **Weblog pages ignore a `skipCache` query parameter** (#313).
+- **An OpenID Connect login doesn't move an account that is already
+  linked.** When an account is linked to one OpenID Connect identity, a login
+  from another provider with the same username and verified email is refused
+  instead of relinking it. An administrator can change the identity under
+  Server Admin > User Admin. An OpenID 2.0 URL left from before the upgrade
+  is still replaced at the first OpenID Connect login.
 - **Check "Absolute URL to site" (`site.absoluteurl`) after upgrading.**
   Roller no longer takes the site's URL from the first request after a start.
   New installs save it during setup, and on an upgraded site where it's empty,

@@ -57,11 +57,11 @@ limitations under the License.
         <slf4j.version>2.0.20</slf4j.version>
         <spring.version>7.1.0</spring.version>
         <spring.security.version>7.2.0</spring.security.version>
-        <struts.version>7.4.0</struts.version>
+        <struts.version>7.5.1</struts.version>
         <struts-bootstrap.version>6.2.0</struts-bootstrap.version>
         <bootstrap.version>5.3.8</bootstrap.version>
         <bootstrap-icons.version>1.13.2</bootstrap-icons.version>
-        <velocity.version>2.4.1</velocity.version>
+        <velocity.version>2.5</velocity.version>
     </properties>
 
     <dependencies>
@@ -543,7 +543,7 @@ limitations under the License.
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
-            <version>5.24.0</version>
+            <version>5.25.0</version>
             <scope>test</scope>
         </dependency>
 
@@ -558,7 +558,7 @@ limitations under the License.
         <dependency>
             <groupId>org.instancio</groupId>
             <artifactId>instancio-junit</artifactId>
-            <version>6.2.1</version>
+            <version>6.2.2</version>
             <scope>test</scope>
         </dependency>
 
@@ -811,7 +811,7 @@ limitations under the License.
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>buildnumber-maven-plugin</artifactId>
-                <version>3.3.1</version>
+                <version>3.4.0</version>
                 <executions>
                     <execution>
                         <phase>validate</phase>
