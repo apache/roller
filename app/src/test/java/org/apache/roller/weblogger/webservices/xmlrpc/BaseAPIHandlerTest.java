@@ -20,10 +20,14 @@
 package org.apache.roller.weblogger.webservices.xmlrpc;
 
 import org.apache.roller.weblogger.WebloggerException;
+import org.apache.roller.weblogger.business.UserManager;
 import org.apache.roller.weblogger.business.Weblogger;
 import org.apache.roller.weblogger.business.WebloggerFactory;
 import org.apache.roller.weblogger.business.WeblogEntryManager;
 import org.apache.roller.weblogger.business.WeblogManager;
+import org.apache.roller.weblogger.config.AuthMethod;
+import org.apache.roller.weblogger.config.WebloggerConfig;
+import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
 import org.apache.roller.weblogger.pojos.User;
 import org.apache.roller.weblogger.pojos.WeblogPermission;
 import org.junit.jupiter.api.Test;
@@ -33,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class BaseAPIHandlerTest {
@@ -77,6 +82,31 @@ public class BaseAPIHandlerTest {
         }
     }
 
+    /** With only OpenID Connect login, accounts have no password to check. */
+    @Test
+    public void testPasswordLoginRefusedWhenOnlyOidcLoginIsAllowed()
+            throws Exception {
+        Weblogger weblogger = mock(Weblogger.class);
+        UserManager users = mock(UserManager.class);
+        when(weblogger.getUserManager()).thenReturn(users);
+
+        try (MockedStatic<WebloggerFactory> factory =
+                     mockStatic(WebloggerFactory.class);
+             MockedStatic<WebloggerRuntimeConfig> runtime =
+                     mockStatic(WebloggerRuntimeConfig.class);
+             MockedStatic<WebloggerConfig> startup =
+                     mockStatic(WebloggerConfig.class)) {
+            factory.when(WebloggerFactory::getWeblogger).thenReturn(weblogger);
+            runtime.when(() -> WebloggerRuntimeConfig.getBooleanProperty(
+                    "webservices.enableXmlRpc")).thenReturn(true);
+            startup.when(WebloggerConfig::getAuthMethod).thenReturn(AuthMethod.OIDC);
+
+            assertThrows(XmlRpcNotAuthorizedException.class,
+                    () -> new TestHandler().validateUserForTest("matt", "secret"));
+            verifyNoInteractions(users);
+        }
+    }
+
     private static class TestHandler extends BaseAPIHandler {
         private static final long serialVersionUID = 1L;
 
@@ -86,6 +116,10 @@ public class BaseAPIHandlerTest {
 
         void getEntryForWriteForTest(String id, User user) throws Exception {
             getEntryForWrite(id, user);
+        }
+
+        void validateUserForTest(String username, String password) throws Exception {
+            validateUser(username, password);
         }
     }
 }

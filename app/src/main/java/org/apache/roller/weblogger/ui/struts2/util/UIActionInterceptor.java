@@ -21,6 +21,7 @@ package org.apache.roller.weblogger.ui.struts2.util;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.apache.commons.text.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -86,7 +87,7 @@ public class UIActionInterceptor extends MethodFilterInterceptor implements
                             .getWeblogByHandle(weblogHandle);
                 } catch (Exception e) {
                     log.error("Error looking up action weblog - "
-                            + weblogHandle, e);
+                            + StringEscapeUtils.escapeJava(weblogHandle), e);
                 }
             }
             theAction.setActionWeblog(weblog);
