@@ -278,10 +278,11 @@
   theme that does shows the reference itself, such as `$user.emailAddress`,
   unless it's written `$!user.emailAddress` or inside an `#if`.
 - **Limits on uploads and fetched feeds.** Images with more pixels than
-  `uploads.thumbnail.maxPixels` (50 million) are stored without a thumbnail
-  (#315). Planet stops reading a feed past `planet.aggregator.fetch.maxBytes`
-  (5 MB) or `planet.aggregator.fetch.maxSeconds` (30 seconds), and fetches
-  only http and https URLs (#314).
+  `uploads.thumbnail.maxPixels` (50 million) are stored without a thumbnail,
+  and so are TIFF images (#315). Planet stops reading a feed past
+  `planet.aggregator.fetch.maxBytes` (5 MB) or
+  `planet.aggregator.fetch.maxSeconds` (30 seconds), and fetches only http
+  and https URLs (#314).
 - **Blogger and MetaWeblog return at most 200 recent entries**, including
   when the requested count is zero or negative, as in 6.1.8.
 - **AtomPub checks.** Publishing an entry through an AtomPub update needs the
