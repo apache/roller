@@ -209,7 +209,7 @@ class SecurityConfigTest {
         FilterChainProxy chain = chain(SecurityConfig.class);
         for (String path : new String[] {"/roller-ui/styles/roller.css", "/roller-ui/scripts/date-fields.js",
                 "/roller-ui/images/feather.svg", "/roller-ui/theme/tan/menutab-sel.gif", "/theme/scripts/roller.js",
-                "/webjars/jquery/4.0.0/jquery.min.js", "/images/roller-logo.png"}) {
+                "/webjars/jquery/4.1.0/jquery.min.js", "/images/roller-logo.png"}) {
             MockHttpServletResponse response = new MockHttpServletResponse();
             assertEquals(PASS, outcome(chain, request("GET", path, ""), response), path);
             assertTrue(response.getHeaderNames().isEmpty(), path + " can be cached: " + response.getHeaderNames());
