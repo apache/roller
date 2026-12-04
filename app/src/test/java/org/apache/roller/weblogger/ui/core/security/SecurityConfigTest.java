@@ -29,6 +29,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -101,8 +102,11 @@ class SecurityConfigTest {
     /** A Roller where the users of logins that carry the admin role are no longer administrators. */
     @Configuration
     static class AdminRoleTakenAway extends SecurityConfig {
+        static final AtomicInteger checks = new AtomicInteger();
+
         @Override
         boolean isAdministrator(Authentication login) {
+            checks.incrementAndGet();
             return false;
         }
     }
@@ -358,6 +362,23 @@ class SecurityConfigTest {
                 new MockHttpServletResponse()));
         assertEquals(PASS, outcome(chain, request("GET", "/fam/entry/x", "family"),
                 new MockHttpServletResponse()));
+    }
+
+    @Test
+    void anotherRoleIsEnoughWithoutCheckingTheAdminRole() throws Exception {
+        setProperty("security.access./fam/**", "admin, family");
+        AdminRoleTakenAway.checks.set(0);
+        FilterChainProxy chain = chain(AdminRoleTakenAway.class);
+
+        assertEquals(PASS, outcome(chain, request("GET", "/roller-ui/menu.rol", "admin", "editor"),
+                new MockHttpServletResponse()));
+        assertEquals(PASS, outcome(chain, request("GET", "/fam/entry/x", "admin", "family"),
+                new MockHttpServletResponse()));
+        assertEquals(0, AdminRoleTakenAway.checks.get(), "the admin role was looked up");
+
+        assertEquals("403 null", outcome(chain, request("GET", "/roller-ui/menu.rol", "admin"),
+                new MockHttpServletResponse()));
+        assertEquals(1, AdminRoleTakenAway.checks.get());
     }
 
     @Test
@@ -756,13 +777,15 @@ class SecurityConfigTest {
         return ctx;
     }
 
-    private MockHttpServletRequest request(String method, String path, String role) {
+    private MockHttpServletRequest request(String method, String path, String role, String... moreRoles) {
         MockHttpServletRequest request = new MockHttpServletRequest(servletContext, method, path);
         if (!role.isEmpty()) {
+            List<String> roles = new ArrayList<>(List.of(role));
+            roles.addAll(List.of(moreRoles));
             MockHttpSession session = new MockHttpSession(servletContext);
             session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                     new SecurityContextImpl(UsernamePasswordAuthenticationToken.authenticated(
-                            role, null, AuthorityUtils.createAuthorityList(role))));
+                            role, null, AuthorityUtils.createAuthorityList(roles))));
             request.setSession(session);
         }
         return request;

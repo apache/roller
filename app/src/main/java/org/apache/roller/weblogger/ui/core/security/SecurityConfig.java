@@ -263,15 +263,22 @@ public class SecurityConfig {
             if (result == null || !result.isGranted()) {
                 return result;
             }
+            // another role the login holds is enough, without asking the
+            // database about the admin role
             Authentication login = authentication.get();
+            boolean holdsAdmin = false;
             for (String role : roles) {
                 boolean holds = login.getAuthorities().stream()
                         .anyMatch(authority -> role.equals(authority.getAuthority()));
-                if (holds && (!ADMIN_ROLE.equals(role) || isAdministrator(login))) {
+                if (!holds) {
+                    continue;
+                }
+                if (!ADMIN_ROLE.equals(role)) {
                     return result;
                 }
+                holdsAdmin = true;
             }
-            return new AuthorizationDecision(false);
+            return holdsAdmin && isAdministrator(login) ? result : new AuthorizationDecision(false);
         };
     }
 
