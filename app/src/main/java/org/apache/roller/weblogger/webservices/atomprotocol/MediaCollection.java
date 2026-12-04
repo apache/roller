@@ -17,11 +17,13 @@
 
 package org.apache.roller.weblogger.webservices.atomprotocol;
 
+import org.apache.roller.weblogger.business.ThemeMediaFiles;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,6 +40,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apache.roller.util.RollerConstants;
 import org.apache.roller.weblogger.util.MediaTypePolicy;
 import org.apache.roller.weblogger.WebloggerException;
 import org.apache.roller.weblogger.business.FileIOException;
@@ -97,6 +100,7 @@ public class MediaCollection {
 
             // authenticated client posted a weblog entry
             File tempFile = null;
+            FileInputStream fis = null;
             String handle = pathInfo[0];
             MediaFileManager fileMgr = roller.getMediaFileManager();
             Weblog website = WebloggerFactory.getWeblogger().getWeblogManager().getWeblogByHandle(handle);
@@ -113,9 +117,7 @@ public class MediaCollection {
                 String fileName = createFileName(website, baseName, contentType);
                 try {
                     tempFile = File.createTempFile(UUID.randomUUID().toString(), "tmp");
-                    FileOutputStream fos = new FileOutputStream(tempFile);
-                    Utilities.copyInputToOutput(is, fos);
-                    fos.close();
+                    copyUpToUploadLimit(is, tempFile);
 
                     // Parse pathinfo to determine file path
                     String path = filePathFromPathInfo(pathInfo);
@@ -136,7 +138,7 @@ public class MediaCollection {
                         throw new AtomException("Duplicate file name");
                     }
 
-                    FileInputStream fis = new FileInputStream(tempFile);
+                    fis = new FileInputStream(tempFile);
 
                     MediaFile mf = new MediaFile();
                     mf.setDirectory(mdir);
@@ -161,7 +163,6 @@ public class MediaCollection {
 
                     roller.flush();
 
-                    fis.close();
 
                     MediaFile stored = fileMgr.getMediaFile(mf.getId());
                     AtomEntry mediaEntry = createAtomResourceEntry(website, stored);
@@ -175,6 +176,7 @@ public class MediaCollection {
                     throw new AtomException(
                         "File upload disabled, over-quota or other error", fie);
                 } finally {
+                    closeQuietly(fis);
                     if (tempFile != null) {
                         tempFile.delete();
                     }
@@ -186,6 +188,40 @@ public class MediaCollection {
             throw new AtomException("Posting media", re);
         } catch (IOException ioe) {
             throw new AtomException("Posting media", ioe);
+        }
+    }
+
+
+    private static void closeQuietly(InputStream in) {
+        if (in != null) {
+            try {
+                in.close();
+            } catch (IOException e) {
+                log.debug("Could not close temporary upload file", e);
+            }
+        }
+    }
+
+    /**
+     * Copies an upload to a file, refusing it as soon as it is larger than
+     * the uploads.file.maxsize setting, so an oversized body is not stored.
+     */
+    static void copyUpToUploadLimit(InputStream in, File file)
+            throws IOException, AtomException {
+        long maxBytes = (long) (RollerConstants.ONE_MB_IN_BYTES * Double.parseDouble(
+                WebloggerRuntimeConfig.getProperty("uploads.file.maxsize")));
+        try (OutputStream out = new FileOutputStream(file)) {
+            byte[] buffer = new byte[RollerConstants.EIGHT_KB_IN_BYTES];
+            long total = 0;
+            int count;
+            while ((count = in.read(buffer)) != -1) {
+                total += count;
+                if (total > maxBytes) {
+                    throw new AtomException("File is larger than the upload limit",
+                            HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, null);
+                }
+                out.write(buffer, 0, count);
+            }
         }
     }
 
@@ -387,10 +423,14 @@ public class MediaCollection {
        try {
             // authenticated client posted a weblog entry
             File tempFile = null;
+            FileInputStream fis = null;
             String handle = pathInfo[0];
             MediaFileManager fmgr = roller.getMediaFileManager();
             WeblogManager wmgr = roller.getWeblogManager();
             Weblog website = wmgr.getWeblogByHandle(handle);
+            if (website == null) {
+                throw new AtomNotFoundException("Cannot find weblog: " + handle);
+            }
             if (!RollerAtomHandler.canEdit(user, website)) {
                 throw new AtomNotAuthorizedException("Not authorized to edit weblog: " + handle);
             }
@@ -405,14 +445,16 @@ public class MediaCollection {
                     if (mf == null) {
                         throw new AtomNotFoundException("Cannot find media file: " + path);
                     }
-
-                    tempFile = File.createTempFile(UUID.randomUUID().toString(), "tmp");
-                    try (InputStream is = areq.getInputStream();
-                            FileOutputStream fos = new FileOutputStream(tempFile)) {
-                        Utilities.copyInputToOutput(is, fos);
+                    if (!ThemeMediaFiles.mayChange(website, user, mf)) {
+                        throw new AtomNotAuthorizedException("Not authorized to change theme file: " + path);
                     }
 
-                    FileInputStream fis = new FileInputStream(tempFile);
+                    tempFile = File.createTempFile(UUID.randomUUID().toString(), "tmp");
+                    try (InputStream is = areq.getInputStream()) {
+                        copyUpToUploadLimit(is, tempFile);
+                    }
+
+                    fis = new FileInputStream(tempFile);
                     String replacementName = pathInfo[pathInfo.length - 1];
                     String declaredType = MediaTypePolicy.normalizeType(contentType);
                     RollerMessages errors = new RollerMessages();
@@ -430,7 +472,6 @@ public class MediaCollection {
 
                     roller.flush();
 
-                    fis.close();
 
                     log.debug("Exiting");
                     return;
@@ -444,6 +485,7 @@ public class MediaCollection {
                     throw new AtomException(
                         "Unexpected error during file upload", e);
                 } finally {
+                    closeQuietly(fis);
                     if (tempFile != null) {
                         tempFile.delete();
                     }
@@ -474,6 +516,9 @@ public class MediaCollection {
                     MediaFile mf = fmgr.getMediaFileByPath(website, fileName);
                     if (mf == null) {
                         throw new AtomNotFoundException("Cannot find media file: " + fileName);
+                    }
+                    if (!ThemeMediaFiles.mayChange(website, user, mf)) {
+                        throw new AtomNotAuthorizedException("Not authorized to change theme file: " + fileName);
                     }
                     fmgr.removeMediaFile(website, mf);
                     log.debug("Deleted media entry: " + fileName);

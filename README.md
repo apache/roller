@@ -13,23 +13,17 @@ Roller is made up of the following Maven projects:
 
 ## Documentation
 
-The Roller Install, User and Template Guides are available in ODT format (for OpenOffice or LibraOffice):
+The Roller Install, User, Template and AtomPub Guides are in AsciiDoc format in [docs/](docs/README.md).
 
-* <https://github.com/apache/roller/tree/master/docs>
+## Contributing
 
-## For more information
-
-Hit the Roller Confluence wiki:
-
-* How to build and run Roller: <https://cwiki.apache.org/confluence/x/EM4>
-* How to contribute to Roller: <https://cwiki.apache.org/confluence/x/2hsB>
-* How to make a release of Roller: <https://cwiki.apache.org/confluence/x/gycB>
-* Other developer resources: <https://cwiki.apache.org/confluence/x/D84>
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to reach the project, open a pull request and find developer documentation.
+Report security vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 
 ## Installing Roller 
 
-If you want to run Roller in production, then you should down load the latest official release and install it by following the Installation Guide, which you can find at the documentation link: <https://github.com/apache/roller/tree/master/docs>.
+If you want to run Roller in production, then you should down load the latest official release and install it by following the Installation Guide, which you can find in [docs/](docs/README.md).
 
 
 ## Quick start: Running via Maven

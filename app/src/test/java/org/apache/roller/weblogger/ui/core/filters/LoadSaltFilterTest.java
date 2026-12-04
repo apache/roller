@@ -28,6 +28,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -89,6 +90,76 @@ public class LoadSaltFilterTest {
 
             verify(request, never()).setAttribute(eq("salt"), anyString());
             verify(saltCache, never()).put(anyString(), anyString());
+            verify(chain).doFilter(request, response);
+        }
+    }
+
+    @Test
+    void requestWhoseSessionWasEndedGoesBackToThePageItAskedFor() throws Exception {
+        try (MockedStatic<RollerSession> mockedRollerSession = mockStatic(RollerSession.class)) {
+            mockedRollerSession.when(() -> RollerSession.getRollerSession(request)).thenReturn(rollerSession);
+            mockedRollerSession.when(() -> RollerSession.isSessionEnded(request)).thenReturn(true);
+            when(request.getDispatcherType()).thenReturn(DispatcherType.REQUEST);
+            when(request.getMethod()).thenReturn("GET");
+            when(request.getContextPath()).thenReturn("/roller");
+            when(request.getServletPath()).thenReturn("/roller-ui/menu.rol");
+            when(request.getQueryString()).thenReturn("weblog=demo");
+
+            filter.doFilter(request, response, chain);
+
+            verify(response).sendRedirect("/roller/roller-ui/menu.rol?weblog=demo");
+            verify(chain, never()).doFilter(request, response);
+        }
+    }
+
+    @Test
+    void endedSessionOutsideTheAdminUiGoesToTheLoginPage() throws Exception {
+        try (MockedStatic<RollerSession> mockedRollerSession = mockStatic(RollerSession.class)) {
+            mockedRollerSession.when(() -> RollerSession.getRollerSession(request)).thenReturn(rollerSession);
+            mockedRollerSession.when(() -> RollerSession.isSessionEnded(request)).thenReturn(true);
+            when(request.getDispatcherType()).thenReturn(DispatcherType.REQUEST);
+            when(request.getMethod()).thenReturn("GET");
+            // Roller deployed at the root, and a path that a browser reads as a host
+            when(request.getContextPath()).thenReturn("");
+            when(request.getServletPath()).thenReturn("");
+            when(request.getPathInfo()).thenReturn("//example.com/page");
+
+            filter.doFilter(request, response, chain);
+
+            verify(response).sendRedirect("/roller-ui/login.rol");
+            verify(chain, never()).doFilter(request, response);
+        }
+    }
+
+    @Test
+    void formPostWhoseSessionWasEndedGoesToTheLoginPage() throws Exception {
+        try (MockedStatic<RollerSession> mockedRollerSession = mockStatic(RollerSession.class)) {
+            mockedRollerSession.when(() -> RollerSession.getRollerSession(request)).thenReturn(rollerSession);
+            mockedRollerSession.when(() -> RollerSession.isSessionEnded(request)).thenReturn(true);
+            when(request.getDispatcherType()).thenReturn(DispatcherType.REQUEST);
+            when(request.getMethod()).thenReturn("POST");
+            when(request.getContextPath()).thenReturn("/roller");
+
+            filter.doFilter(request, response, chain);
+
+            verify(response).sendRedirect("/roller/roller-ui/login.rol");
+            verify(chain, never()).doFilter(request, response);
+        }
+    }
+
+    @Test
+    void forwardWhoseSessionWasEndedIsNotRedirected() throws Exception {
+        try (MockedStatic<RollerSession> mockedRollerSession = mockStatic(RollerSession.class);
+             MockedStatic<SaltCache> mockedSaltCache = mockStatic(SaltCache.class)) {
+            mockedRollerSession.when(() -> RollerSession.getRollerSession(request)).thenReturn(rollerSession);
+            mockedRollerSession.when(() -> RollerSession.isSessionEnded(request)).thenReturn(true);
+            mockedSaltCache.when(SaltCache::getInstance).thenReturn(saltCache);
+            // only the request the browser sent is redirected
+            when(request.getDispatcherType()).thenReturn(DispatcherType.FORWARD);
+
+            filter.doFilter(request, response, chain);
+
+            verify(response, never()).sendRedirect(anyString());
             verify(chain).doFilter(request, response);
         }
     }
@@ -158,6 +229,42 @@ public class LoadSaltFilterTest {
             verify(request, never()).getSession();
             verify(request, never()).setAttribute(eq("salt"), anyString());
             verify(saltCache, never()).put(anyString(), anyString());
+            verify(chain).doFilter(request, response);
+        }
+    }
+
+    @Test
+    void staticFilesGetNoSessionAndNoSalt() throws Exception {
+        try (MockedStatic<SaltCache> mockedSaltCache = mockStatic(SaltCache.class)) {
+            mockedSaltCache.when(SaltCache::getInstance).thenReturn(saltCache);
+            for (String path : new String[] {"/roller-ui/styles/roller.css", "/roller-ui/scripts/date-fields.js",
+                    "/roller-ui/images/feather.svg", "/roller-ui/theme/tan/menutab-sel.gif"}) {
+                when(request.getServletPath()).thenReturn(path);
+                filter.doFilter(request, response, chain);
+            }
+
+            verify(request, never()).getSession(true);
+            verify(request, never()).getSession();
+            verify(request, never()).setAttribute(eq("salt"), anyString());
+            verify(saltCache, never()).put(anyString(), anyString());
+            verify(chain, times(4)).doFilter(request, response);
+        }
+    }
+
+    @Test
+    void pathsThatOnlyStartLikeAStaticDirectoryStillGetASalt() throws Exception {
+        try (MockedStatic<RollerSession> mockedRollerSession = mockStatic(RollerSession.class);
+             MockedStatic<SaltCache> mockedSaltCache = mockStatic(SaltCache.class)) {
+            mockedRollerSession.when(() -> RollerSession.getRollerSession(request)).thenReturn(rollerSession);
+            mockedSaltCache.when(SaltCache::getInstance).thenReturn(saltCache);
+            when(rollerSession.getAuthenticatedUser()).thenReturn(new TestUser("userId"));
+            // A path that only starts with the same letters is not a static file path.
+            when(request.getServletPath()).thenReturn("/roller-ui/styles-settings.rol");
+
+            filter.doFilter(request, response, chain);
+
+            verify(request).getSession(true);
+            verify(request).setAttribute(eq("salt"), anyString());
             verify(chain).doFilter(request, response);
         }
     }

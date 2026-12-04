@@ -54,6 +54,56 @@
 
 ### Bug fixes
 
+- **The Permission Denied page links back into Roller.** It now ends with
+  links to the Main Menu and the site's home page.
+- **Mail subjects stay on one line.** Line breaks in an entry title or
+  weblog name are sent as spaces in notification and invitation subjects.
+- **Password fields take long passwords.** The registration, profile and
+  user admin forms cut passwords off at 20 or 30 characters without saying
+  so. They now take the whole password, and a password over 72 bytes is
+  refused with a message.
+- **The comment filter works after editing a comment.** Saving a comment
+  on the Comments page left the filter form with a used-up form token, so
+  filtering then failed with an error.
+- **New passwords can't be the external-login placeholder.** Registration,
+  the profile page and user administration refuse
+  `users.passwords.externalAuthValue` (by default `<externalAuth>`) as a
+  password, and it never works as one. When you change that setting, list its
+  earlier values in the new `users.passwords.externalAuthValue.previous`
+  (comma-separated) so they're treated the same. A login refused for this
+  reason is logged, and an administrator can set a new password for an
+  account that used one (#304, #364).
+- **Roller UI stylesheets, scripts and images don't start a session** (#310).
+- **The LDAP comment authenticator escapes the commenter's user name** when
+  it builds the bind name (#322).
+- **Changing a password ends the account's other sessions.** Saving a new
+  password in the profile, an administrator's reset, or disabling an account
+  now logs out that user's other browsers at their next Roller UI page; the
+  session that made the change stays logged in (#321).
+- **Removing a user's admin role takes effect at once.** A user who was
+  logged in when an administrator took away their admin role can no longer
+  open the Server Admin pages, the Planet pages or pages limited to `admin` by
+  a `security.access` rule, from their next request. Before, they kept that
+  access until they logged out or their session ended.
+- **Profiles of OpenID Connect users can be saved again.** Their random
+  placeholder password was longer than BCrypt accepts, so saving the profile
+  failed (#323).
+- **Later pages of a feed are cached separately.** A feed's `?page=N` now has
+  its own cache entry, and page numbers are kept between 0 and 10,000 (#313).
+- **"nofollow" is added to links that need it.** `addNofollow` only touched
+  links that already had `rel="nofollow"`. It now parses the HTML with jsoup
+  and adds nofollow to each link's own `rel` value, so its output is jsoup's
+  normalized HTML: open tags are closed and attribute values are
+  double-quoted (#318).
+- **HTML comments are cleaned with jsoup.** The HTMLSubset comment plugin
+  and HTML comment e-mails keep the same tags and link schemes, but a tag
+  outside them is now removed, keeping its text, instead of being shown as
+  markup, and a link keeps its address when it has other attributes (#353).
+- **Tags of a scheduled entry are counted once, when it goes live.** Entries
+  posted through AtomPub with a future date showed their tags in tag counts
+  early and counted them twice (#316).
+- **A weblog's only administrator can't resign from it**, and declining an
+  invitation only removes a pending invitation (#322).
 - **Passwords stored with an older encoding are upgraded at login.** With
   `passwds.encryption.lazyUpgradeFrom` set (`SHA` by default), passwords from
   older Roller versions could be used to log in, but they stayed stored in the
@@ -61,6 +111,15 @@
   `passwds.encryption.algorithm`, bcrypt by default. Nothing is rewritten when
   that would store plain text, that is while `passwds.encryption.enabled` is
   off or the algorithm is `noop`.
+- **A form submitted after the session expired no longer ends in an error
+  after logging in.** Roller used to send the browser back to the form's
+  address with the old submission, which its form check then refused with an
+  "Unexpected Exception" page. The login now goes to the usual start page;
+  only pages opened with a plain link are returned to.
+- **"Remember me" on the login page works again.** The checkbox still used
+  Spring Security 3's parameter name, so ticking it set no remember-me cookie
+  on sites with `rememberme.enabled=true`. It isn't offered with LDAP login,
+  since a remembered login couldn't be checked against the directory.
 - **Weblogs no longer advertise XML-RPC while it is switched off.** With
   `webservices.enableXmlRpc` off, each weblog page still linked to an RSD
   document listing the Blogger and MetaWeblog endpoints, which then answered
@@ -98,6 +157,12 @@
   entry's search description containing a quote no longer cuts the
   `<meta name="description">` tag short, whether or not weblog admins are
   trusted.
+- **Saving the "Create weblog" form follows the site setting.** When "Allow
+  users to create weblogs" is off, saving the form now refuses, as opening it
+  already did.
+- **Only the site's first account becomes an administrator.** With
+  `users.firstUserAdmin` on, a new account was made an administrator whenever
+  no enabled account existed. Disabled accounts now count too.
 - **A database password made only of hex digits no longer stops Roller from
   starting.** EclipseLink mistook such a password for an encrypted one and
   failed with "Database password was encrypted by deprecated algorithm".
@@ -158,9 +223,114 @@
     as browsers read it.
   - A tag a comment leaves open is closed at the end of the comment, so it no
     longer changes the rest of the page.
+- **Deleting a category that is already gone returns to the list.** Deleting
+  a category removed from another browser window showed an empty Delete
+  Category page; it now says the category was not found.
 
 ### Behaviour changes worth reading before upgrading
 
+- **Only weblog Admins can change a custom theme's scripts and stylesheets.**
+  Replacing, renaming, moving or deleting a media file that a custom theme
+  serves as a script or stylesheet now needs weblog Admin, as does changing
+  any file's original path. Authors still manage their own media files,
+  including uploads migrated from older versions.
+
+- **Templates see only published entries and approved comments.**
+  `$weblog.getWeblogEntry(anchor)` in a custom template, and the same call on
+  a weblog reached through `$site`, now returns null for draft, pending and
+  scheduled entries. A category's `retrieveWeblogEntries(...)` returns only
+  published entries, and an entry's `getComments(...)` only approved comments,
+  whatever arguments the template passes.
+
+- **The Admins of an aggregated front-page weblog are trusted, and only global
+  admins manage them.** With `site.frontpage.weblog.aggregated=true` and
+  custom themes on, that weblog's templates can read the whole site through
+  `$site` and `$planet`, so the security model trusts its Admins for what
+  those templates read. While aggregation is on, only a global admin can
+  grant, invite, change or remove Admin there. Review that weblog's Admins
+  and pending invitations whenever you turn aggregation on or change the
+  front-page weblog (`docs/security-model.md`).
+
+- **The front-page weblog's other Admins can't resign, and an invitation
+  offers one role.** While aggregation is on, only a global admin can remove
+  an Admin of the front-page weblog, including the Admin's own role.
+  Inviting a member accepts only Admin, Author or Limited.
+
+- **Weblog templates have render limits.** A page stops rendering, with a
+  logged error, once it writes more than `rendering.maxOutputChars` (10 MB),
+  inserts a longer string, or runs longer than `rendering.maxRenderSeconds`
+  (30 seconds), and the page isn't cached. A `#foreach` of more than 100,000
+  passes fails the same way. `#parse` and `#include` load only the weblog's
+  own templates. Error pages no longer show template ids (#367).
+- **Macros defined in a template belong to that template.** A macro defined
+  inline in a template works in that page and in the templates it
+  `#parse`s, and one weblog's macro no longer replaces another's of the same
+  name. A custom theme that calls a macro defined in a different template,
+  which it doesn't `#parse`, now prints the call as text. Define the macro in
+  the page that calls it, or `#parse` the template that defines it. Library
+  macros (`roller.vm`, `weblog.vm` and a site's own `roller-custom.vm`) stay
+  global (#367).
+- **Configuration log messages show property names without values**, so
+  DEBUG logging no longer writes passwords and secrets from
+  `roller-custom.properties` to the log, and neither does the INFO message
+  for JPA properties set there. Weblog lookup errors print handles on one
+  line, as in 6.1.8.
+- **Entries with scripts or embeds open as HTML.** If an entry contains
+  scripts, frames, embedded objects, event-handler attributes or
+  `javascript:` links, the rich-text editor opens it in the HTML textarea
+  with a notice, and the stored HTML is kept as is. Entries with forms, some
+  Bootstrap data attributes (such as `data-toggle`), a link or URL-like word
+  containing `<`, as in some code samples, or an iframe or other tag that the
+  editor's code view removes, even inside an HTML comment, also open in the
+  textarea (#319).
+- **Names are shown as text.** Screen and full names are HTML-escaped where
+  templates print them and written as plain text in feeds; commenter names
+  and addresses are escaped in HTML notification emails; HTML comments are
+  escaped unless the HTMLSubset plugin applies to them (#318).
+- **Templates no longer get users' email addresses.** `$user.emailAddress`
+  and the other user objects in templates, including the logged-in visitor,
+  no longer provide one, as in 6.1.8. Bundled themes don't use it. A custom
+  theme that does shows the reference itself, such as `$user.emailAddress`,
+  unless it's written `$!user.emailAddress` or inside an `#if`.
+- **Limits on uploads and fetched feeds.** Images with more pixels than
+  `uploads.thumbnail.maxPixels` (50 million) are stored without a thumbnail
+  (#315). Planet stops reading a feed past `planet.aggregator.fetch.maxBytes`
+  (5 MB) or `planet.aggregator.fetch.maxSeconds` (30 seconds), and fetches
+  only http and https URLs (#314).
+- **Blogger and MetaWeblog return at most 200 recent entries**, including
+  when the requested count is zero or negative, as in 6.1.8.
+- **AtomPub checks.** Publishing an entry through an AtomPub update needs the
+  permission to publish, media uploads over `uploads.file.maxsize` are
+  refused with 413 before they're stored, and entries show the creator's
+  email address only to the creator (also in MetaWeblog responses) (#316).
+- **XML-RPC and AtomPub refuse password logins when `authentication.method`
+  is `oidc`**, as the login form already does, so neither API can be used on
+  a site with only OpenID Connect login. With `db-oidc`, accounts that have a
+  Roller password can still use them.
+- **Search queries are limited to 256 characters**, and a query the search
+  engine can't run finds nothing (#322).
+- **The OpenID Connect identity can't be changed from the profile or
+  registration forms**; only Roller's OpenID Connect login sets it (#322).
+- **Weblog pages ignore a `skipCache` query parameter** (#313).
+- **An OpenID Connect login doesn't move an account that is already
+  linked.** When an account is linked to one OpenID Connect identity, a login
+  from another provider with the same username and verified email is refused
+  instead of relinking it. An administrator can change the identity under
+  Server Admin > User Admin. An OpenID 2.0 URL left from before the upgrade
+  is still replaced at the first OpenID Connect login.
+- **Check "Absolute URL to site" (`site.absoluteurl`) after upgrading.**
+  Roller no longer takes the site's URL from the first request after a start.
+  New installs save it during setup, and on an upgraded site where it's empty,
+  the first administrator to open the Roller UI saves it from that request,
+  unless it's a local or private address. Check it under Server Admin >
+  Configuration, and correct it if the site is reached through a proxy or more
+  than one host name. While it's empty, each request's own URL is used for its
+  links, cached pages are kept per host name, comment notifications are sent
+  without links, account activation and invitation emails aren't sent, and
+  background tasks such as the planet sync wait for it. Links keep the
+  request's https scheme and port.
+  `WebloggerRuntimeConfig.setAbsoluteContextURL` and
+  `InitFilter.getAbsoluteUrl` are removed (#320).
 - **The Design pages follow "Allow custom themes".** While
   `themes.customtheme.allowed` is off (the default), the theme, stylesheet and
   template pages answer as unavailable, as the hidden Design menu already
@@ -247,6 +417,14 @@
   `js/search-highlight.js`; customized search pages that load `searchhi.js`
   keep working only while their copy of that file remains.
 
+- **The Gaurav theme no longer ships jQuery or Bootstrap's JavaScript.** A
+  small script, `js/navbar.js`, now opens its navbar menu and Categories
+  dropdown, with the same mouse and keyboard behaviour. A weblog that uses the
+  shared theme but has its own templates loading the theme's `js/jquery.js` or
+  `js/bootstrap.js` gets errors for those files until the templates load their
+  own copy. Weblogs already using a customized copy of the theme keep their
+  own copies of the old files.
+
 - **Comments are limited to 10,000 characters.** Longer comments are refused,
   with a message saying so, before they are previewed or checked by the
   comment validators. The commenter's name, e-mail address and URL are limited
@@ -254,9 +432,63 @@
   change the limit. The bundled `bannedwordslist.txt` rules match the same
   domains as before but look at most 63 characters between their parts; a
   copy of the old file in the uploads directory is still used if present.
+- **Spring Security is configured in Java; `WEB-INF/security.xml` is gone.**
+  Sites that edited that file move their changes to `roller-custom.properties`:
+  - LDAP login is set with `authentication.method=ldap` and the new
+    `users.ldap.url`, `users.ldap.managerDn`, `users.ldap.managerPassword`,
+    `users.ldap.userSearchBase`, `users.ldap.userSearchFilter` and
+    `users.ldap.defaultRole` properties, instead of uncommenting beans. A
+    blank `users.ldap.defaultRole` gives directory users only the roles Roller
+    has for them. With `ldap`, every login goes to the directory, so database
+    passwords, including administrators', are no longer checked. Directory
+    connections time out (`users.ldap.connectTimeout`, `users.ldap.readTimeout`),
+    and other JNDI settings are `users.ldap.env.<name>` properties.
+  - Extra URL rules, such as a private weblog for one role, are
+    `security.access.<path>=<roles>` properties, for example
+    `security.access./family/**=family`. These rules match paths without
+    regard to case, the most specific one applies, and they add to Roller's
+    own rules rather than replacing them. They also apply to the addresses
+    Roller renders the weblog at internally. They don't cover the login page or
+    the files it loads, nor the install, upgrade and first-registration pages
+    while Roller is being set up, so a rule for `/**` leaves login and setup
+    working.
+  - `webjars` and `oauth2` are now reserved like `theme` and `images`, and
+    can't be used as weblog handles. A weblog that already has one of those
+    handles is no longer shown at its address.
+  - Roller refuses to start while a `WEB-INF/security.xml` is still in
+    place, so a customized copy can't be ignored without notice.
+- **The login form needs Spring Security's CSRF token.** Roller's login page
+  includes it. A theme or script that posts straight to
+  `/roller_j_security_check` has to read the `_csrf` field from the login
+  page first and send it back. A login posted without a valid token, for
+  example from a login page left open past the session timeout, goes back to
+  the login page with a message to try again. Other forms keep using Roller's
+  own salt check.
+
+- **A weblog's banned words are plain words, not regular expressions.** With
+  `weblogAdminsUntrusted=true` (the default), each line of a weblog's banned
+  words on Weblog Settings matches as literal text, in any case, as a whole
+  word, including lines that begin with `(`. A word in Chinese, Japanese,
+  Thai or another script written without spaces matches anywhere in the
+  text. A line that is only letters, digits and spaces in parentheses, such
+  as `(casino)`, matches that text anywhere, in any case, so such rules from
+  earlier versions keep working. Other rules written as regular expressions,
+  such as `(casino|poker)` or `viagra|cialis`, no longer match what they used
+  to; Weblog Settings lists them so the weblog admin can rewrite them as
+  words. The built-in list, the site-wide list in Server Admin, and weblog
+  rules on sites with `weblogAdminsUntrusted=false` are still regular
+  expressions. A regular expression rule that takes over a second on one
+  value, or runs out of stack, is logged; a comment is then treated as spam,
+  and a referrer is let through.
 
 ### Build and packaging
 
+- The Docker image starts Tomcat with `-XX:-UseBASE64Intrinsics`, which
+  avoids a Base64 decoding flaw in JDKs older than the November 2026 updates
+  on x86-64 processors with AVX-512 (CVE-2026-114938). Sites that run Roller
+  on their own server should update their JDK, or set the same option until
+  they can; the install guide says how. A `CATALINA_OPTS` passed to the
+  container is added to this option.
 - Apache XML-RPC (`xmlrpc-common`, `xmlrpc-server`) and `ws-commons-util`
   are no longer shipped. Apache XML-RPC is end of life, and 3.1.3 has an
   unfixed denial-of-service issue (CVE-2016-5004).
@@ -269,7 +501,7 @@
 - The source distribution now extracts to `apache-roller-<version>-source/`,
   matching its file name, instead of `roller-weblogger-<version>-source/`.
 - ROME, the feed library Planet uses, is upgraded from 1.19.0 to 2.1.0.
-- The admin UI now uses jQuery 4.0.0 and jQuery Validation 1.22.1.
+- The admin UI now uses jQuery 4.1.0 and jQuery Validation 1.22.1.
 
 ## 6.1.7
 

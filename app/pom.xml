@@ -51,17 +51,17 @@ limitations under the License.
         <log4j2.version>2.26.1</log4j2.version>
         <lucene.version>10.6.0</lucene.version>
         <maven-war.version>3.5.1</maven-war.version>
-        <maven-surefire.version>3.6.0</maven-surefire.version>
+        <maven-surefire.version>3.6.1</maven-surefire.version>
         <maven-antrun.version>1.0b3</maven-antrun.version>
         <rome.version>2.1.0</rome.version> <!-- ROME core; used for feeds/planet (AtomPub no longer uses Propono) -->
         <slf4j.version>2.0.20</slf4j.version>
-        <spring.version>7.0.10</spring.version>
-        <spring.security.version>7.1.2</spring.security.version>
-        <struts.version>7.4.0</struts.version>
+        <spring.version>7.1.0</spring.version>
+        <spring.security.version>7.2.0</spring.security.version>
+        <struts.version>7.5.1</struts.version>
         <struts-bootstrap.version>6.2.0</struts-bootstrap.version>
         <bootstrap.version>5.3.8</bootstrap.version>
         <bootstrap-icons.version>1.13.2</bootstrap-icons.version>
-        <velocity.version>2.4.1</velocity.version>
+        <velocity.version>2.5</velocity.version>
     </properties>
 
     <dependencies>
@@ -279,7 +279,7 @@ limitations under the License.
         <dependency>
             <groupId>org.webjars</groupId>
             <artifactId>jquery</artifactId>
-            <version>4.0.0</version>
+            <version>4.1.0</version>
         </dependency>
 
         <dependency>
@@ -543,14 +543,22 @@ limitations under the License.
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
-            <version>5.24.0</version>
+            <version>5.25.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- mock servlet requests for the security filter chain tests -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-test</artifactId>
+            <version>${spring.version}</version>
             <scope>test</scope>
         </dependency>
 
         <dependency>
             <groupId>org.instancio</groupId>
             <artifactId>instancio-junit</artifactId>
-            <version>6.2.1</version>
+            <version>6.2.2</version>
             <scope>test</scope>
         </dependency>
 
@@ -803,7 +811,7 @@ limitations under the License.
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>buildnumber-maven-plugin</artifactId>
-                <version>3.3.1</version>
+                <version>3.4.0</version>
                 <executions>
                     <execution>
                         <phase>validate</phase>
