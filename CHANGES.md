@@ -489,6 +489,17 @@
   value, or runs out of stack, is logged; a comment is then treated as spam,
   and a referrer is let through.
 
+- **HTML from weblog users is cleaned with jsoup.** While
+  `weblogAdminsUntrusted` is on (the default), entry text, titles,
+  summaries, taglines, user names and blogroll names are now cleaned with
+  jsoup's Cleaner instead of the old sanitizer. The same tags, links, images
+  and image data are kept, but an attribute that isn't on the list is now
+  removed, where it used to be kept as encoded text. `width` and `height`
+  must be a number of pixels or a percentage, and a `style` keeps only the
+  declarations that can't load anything or run script, such as `color`, or
+  a `url()` to an http or https address. A `<` with no `>` after it, as in
+  `x<y`, is kept as text.
+
 ### Build and packaging
 
 - The Docker image starts Tomcat with `-XX:-UseBASE64Intrinsics`, which
