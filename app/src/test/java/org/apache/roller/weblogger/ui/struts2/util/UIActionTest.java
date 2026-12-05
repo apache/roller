@@ -31,6 +31,8 @@ import org.apache.struts2.util.ValueStackFactory;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 public class UIActionTest  {
@@ -92,6 +94,16 @@ public class UIActionTest  {
         } finally {
             ActionContext.clear();
         }
+    }
+
+    @Test
+    public void testPageTitleOnlyLooksUpPlainKeys() {
+        assertTrue(UIAction.isPageTitleKey("weblogEdit.title.newEntry"));
+        assertTrue(UIAction.isPageTitleKey("installer.error.connection.pageTitle"));
+        assertFalse(UIAction.isPageTitleKey(null));
+        assertFalse(UIAction.isPageTitleKey("addActionMessage('x').x"));
+        assertFalse(UIAction.isPageTitleKey("a b.c"));
+        assertFalse(UIAction.isPageTitleKey("#a.b"));
     }
 
 }
