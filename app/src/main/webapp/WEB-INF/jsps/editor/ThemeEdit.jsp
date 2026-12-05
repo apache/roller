@@ -45,6 +45,7 @@
             </div>
         </div>
 
+        <s:if test="customThemeAllowed">
         <div class="col-6">
             <div class="card">
                 <div class="card-body" id="customChooser">
@@ -57,6 +58,7 @@
                 </div>
             </div>
         </div>
+        </s:if>
 
     </div>
 
@@ -67,13 +69,14 @@
         <%-- you have shared theme X --%>
         <p class="lead">
             <s:text name="themeEditor.yourCurrentTheme"/>
-            <b><s:property value="actionWeblog.theme.name"/></b>
+            <b><s:property value="actionWeblog.theme.name"/></b><s:if test="customThemeAllowed">
             <s:if test="%{sharedThemeCustomStylesheet}">
                 <s:text name="themeEditor.yourCustomStylesheet"/>
             </s:if>
             <s:else>
                 <s:text name="themeEditor.yourThemeStyleSheet"/>
             </s:else>
+            </s:if>
         </p>
 
     </div>
@@ -119,6 +122,7 @@
 
     <%-- ================================================= --%>
 
+    <s:if test="customThemeAllowed">
     <div id="sharedChangeToCustom" style="display:none;">
 
         <div class="alert-warning" style="margin-top:3em; margin-bottom:2em; padding: 1em">
@@ -145,6 +149,7 @@
         </div>
 
     </div>
+    </s:if>
 
     <%-- ================================================= --%>
 
@@ -158,6 +163,9 @@
 
         <div class="alert-warning" style="margin-top:3em; margin-bottom:2em; padding: 1em">
             <s:text name="themeEditor.proposedChangeToShared"/>
+            <s:if test="!customThemeAllowed">
+                <p class="mb-0 mt-2"><s:text name="themeEditor.proposedChangeToSharedNoCustom"/></p>
+            </s:if>
         </div>
 
         <%-- Preview and Update buttons --%>
@@ -188,7 +196,12 @@
 
         <s:if test="customTheme">
         originalType = "custom"
+        <s:if test="customThemeAllowed">
         updateView($('#customRadio'));
+        </s:if>
+        <s:else>
+        $('#customNoChange').show();
+        </s:else>
         previewImage($('#themeSelector').val());
         </s:if>
 
@@ -235,8 +248,13 @@
 
         if ( originalType === "custom" ) {
             $("#sharedRadio").prop("checked", false);
-            $("#customRadio").prop("checked", true);
-            updateView($("#customRadio"));
+            if ($("#customRadio").length) {
+                $("#customRadio").prop("checked", true);
+                updateView($("#customRadio"));
+            } else {
+                $('#sharedChooser').css("background", "white");
+                $('#customNoChange').show();
+            }
 
         } else {
             $("#sharedRadio").prop("checked", true);

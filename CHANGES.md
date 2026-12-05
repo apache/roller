@@ -4,6 +4,11 @@
 
 ### Improvements
 
+- **Shared theme switching stays available when custom themes are off.**
+  Weblog administrators can still open Design → Theme to switch between
+  bundled shared themes while `themes.customtheme.allowed=false`; custom theme
+  selection, stylesheets and templates remain disabled both in the menu and
+  server-side.
 - **Redesigned media library.** Browsing, search and upload were rebuilt
   around one page per folder (PR #233).
   - One search box with type filters, a search scope (this folder or all
@@ -102,8 +107,10 @@
 - **Tags of a scheduled entry are counted once, when it goes live.** Entries
   posted through AtomPub with a future date showed their tags in tag counts
   early and counted them twice (#316).
-- **A weblog's only administrator can't resign from it**, and declining an
-  invitation only removes a pending invitation (#322).
+- **A weblog's only administrator can't resign from it**, and the main menu
+  says why. After resigning, the main menu now shows whether it worked.
+  Declining an invitation only removes a pending invitation, and declining
+  one you already accepted says you're already a member (#322).
 - **Passwords stored with an older encoding are upgraded at login.** With
   `passwds.encryption.lazyUpgradeFrom` set (`SHA` by default), passwords from
   older Roller versions could be used to log in, but they stayed stored in the
@@ -208,13 +215,21 @@
   - The Emoticons plugin no longer changes text inside HTML tags or
     comments, so the `:x` in an attribute such as `xmlns:xlink` stays as it
     is; in an embedded SVG it used to become an emoji.
-- **Links in HTML comments keep their address when they have other
-  attributes.** The HTML subset that comments may use is now built with
-  jsoup's Cleaner. A link such as `<a href="https://example.com/" title="x">`
-  keeps its `href` and loses only the other attributes; it used to lose the
-  `href` as well. A tag a comment leaves open is closed at the end of the
-  comment, so it no longer changes the rest of the page. Other markup, and
-  text such as `a<b` or `AT&T`, is shown as typed, as before.
+- **HTML comments keep more of what their authors wrote.** The HTML subset
+  that comments may use is now built with jsoup's Cleaner:
+  - A link such as `<a href="https://example.com/" title="x">` keeps its
+    `href` and loses only the other attributes; it used to lose the `href` as
+    well. A relative link, such as `<a href="/downloads">`, keeps its address.
+  - `<code>`, `<em>` and `<strong>` are now in the subset. A tag of the subset
+    with attributes, such as `<pre class="brush: java">`, keeps the tag and
+    loses the attributes, instead of being shown as text.
+  - Common inline tags outside the subset, such as `<abbr>`, `<span>` and
+    `<img>`, are removed and their text kept. Other markup, and text such as
+    `a<b` or `AT&T`, is shown as typed, as before.
+  - A numeric character reference without its `;`, such as `&#60`, is read
+    as browsers read it.
+  - A tag a comment leaves open is closed at the end of the comment, so it no
+    longer changes the rest of the page.
 - **Deleting a category that is already gone returns to the list.** Deleting
   a category removed from another browser window showed an empty Delete
   Category page; it now says the category was not found.
@@ -285,10 +300,11 @@
   theme that does shows the reference itself, such as `$user.emailAddress`,
   unless it's written `$!user.emailAddress` or inside an `#if`.
 - **Limits on uploads and fetched feeds.** Images with more pixels than
-  `uploads.thumbnail.maxPixels` (50 million) are stored without a thumbnail
-  (#315). Planet stops reading a feed past `planet.aggregator.fetch.maxBytes`
-  (5 MB) or `planet.aggregator.fetch.maxSeconds` (30 seconds), and fetches
-  only http and https URLs (#314).
+  `uploads.thumbnail.maxPixels` (50 million) are stored without a thumbnail,
+  and so are TIFF images (#315). Planet stops reading a feed past
+  `planet.aggregator.fetch.maxBytes` (5 MB) or
+  `planet.aggregator.fetch.maxSeconds` (30 seconds), and fetches only http
+  and https URLs (#314).
 - **Blogger and MetaWeblog return at most 200 recent entries**, including
   when the requested count is zero or negative, as in 6.1.8.
 - **AtomPub checks.** Publishing an entry through an AtomPub update needs the
@@ -299,8 +315,8 @@
   is `oidc`**, as the login form already does, so neither API can be used on
   a site with only OpenID Connect login. With `db-oidc`, accounts that have a
   Roller password can still use them.
-- **Search queries are limited to 256 characters**, and a query the search
-  engine can't run finds nothing (#322).
+- **Search queries are limited to 256 characters**, after spaces around them
+  are dropped, and a query the search engine can't run finds nothing (#322).
 - **The OpenID Connect identity can't be changed from the profile or
   registration forms**; only Roller's OpenID Connect login sets it (#322).
 - **Weblog pages ignore a `skipCache` query parameter** (#313).
