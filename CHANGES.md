@@ -59,6 +59,10 @@
 
 ### Bug fixes
 
+- **The 403 page shows a plain message with a link home**, like the 404
+  page, instead of the container's error table. Defunct bookmarking links
+  (del.icio.us, Digg, Slashdot, Technorati) are removed from the Fauxcoly and
+  Gaurav themes.
 - **The Permission Denied page links back into Roller.** It now ends with
   links to the Main Menu and the site's home page.
 - **Mail subjects stay on one line.** Line breaks in an entry title or
