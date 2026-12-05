@@ -54,11 +54,10 @@
 
 ### Bug fixes
 
-- **The 403 page shows a plain message and dead theme/feed assets are removed.**
-  `403.jsp` now matches `404.jsp` (plain message and home link, without the
-  container error table), unused `clippy.svg` and dead `two-banner.gif` feed
-  rules are removed, and defunct bookmarking links (del.icio.us, Digg,
-  Slashdot, Technorati) are removed from the Fauxcoly and Gaurav themes.
+- **The 403 page shows a plain message with a link home**, like the 404
+  page, instead of the container's error table. Defunct bookmarking links
+  (del.icio.us, Digg, Slashdot, Technorati) are removed from the Fauxcoly and
+  Gaurav themes.
 - **The Permission Denied page links back into Roller.** It now ends with
   links to the Main Menu and the site's home page.
 - **Mail subjects stay on one line.** Line breaks in an entry title or
