@@ -86,7 +86,7 @@ Each menu or menu item is governed by four attributes:
     
     <!--  if we already have checked weblogPerms="admin" globalPerms="login" we should -->
     <!--  not need to recheck on each tab item as they are the same -->
-    <menu name="tabbedmenu.design" weblogPerms="admin" globalPerms="login" enabledProperty="themes.customtheme.allowed">
+    <menu name="tabbedmenu.design" weblogPerms="admin" globalPerms="login">
 
         <!-- globalPerms="login" weblogPerms="admin" -->
         <menu-item action="themeEdit"
@@ -94,12 +94,14 @@ Each menu or menu item is governed by four attributes:
         
         <!-- globalPerms="login" weblogPerms="admin" -->
         <menu-item action="stylesheetEdit"
-                   name="tabbedmenu.design.stylesheet" />
+                   name="tabbedmenu.design.stylesheet"
+                   enabledProperty="themes.customtheme.allowed" />
         
         <!-- globalPerms="login" weblogPerms="admin" -->
         <menu-item action="templates"
                    name="tabbedmenu.website.pages"
-                   subactions="templateAdd,templateEdit,templateRemove,templatesRemove" />
+                   subactions="templateAdd,templateEdit,templateRemove,templatesRemove"
+                   enabledProperty="themes.customtheme.allowed" />
     </menu>
     
     

@@ -4,6 +4,11 @@
 
 ### Improvements
 
+- **Shared theme switching stays available when custom themes are off.**
+  Weblog administrators can still open Design → Theme to switch between
+  bundled shared themes while `themes.customtheme.allowed=false`; custom theme
+  selection, stylesheets and templates remain disabled both in the menu and
+  server-side.
 - **Redesigned media library.** Browsing, search and upload were rebuilt
   around one page per folder (PR #233).
   - One search box with type filters, a search scope (this folder or all
