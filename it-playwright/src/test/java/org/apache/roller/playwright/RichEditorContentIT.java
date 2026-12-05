@@ -57,7 +57,7 @@ class RichEditorContentIT {
             "../app/src/main/webapp/roller-ui/scripts/rich-editor-content.js");
 
     // the rich editor loads entries with jQuery's html()
-    private static final String JQUERY = "META-INF/resources/webjars/jquery/4.0.0/jquery.js";
+    private static final String JQUERY = "META-INF/resources/webjars/jquery/4.1.0/jquery.js";
 
     private static Playwright playwright;
     private static Browser browser;
