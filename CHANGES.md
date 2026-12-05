@@ -59,6 +59,22 @@
 
 ### Bug fixes
 
+- **New users can register after the first.** Every registration after the
+  first administrator's used to insert a duplicate setup-completed setting
+  and fail with a database error; only the first administrator's registration
+  records it now, and an existing row is updated rather than inserted again.
+- **Limited members no longer see an access denied page after deleting a
+  draft.** Deleting from the entry editor removed the draft, then opened the
+  entries list, which needs the Author role. They now return to the editor.
+- **Multipart upload limits follow Site Settings.** Multipart requests to the
+  Roller UI allow five files of the "Maximum file size" set in Site Settings
+  plus 1 MiB of form data (11 MiB with the default 2 MB), and the limit
+  follows that setting.
+- **Weblog content is served only at the weblog's own addresses.** Direct
+  requests to `/roller-ui/rendering/page/`, `feed/`, `search/` and
+  `resources/` now answer 404; Roller reaches those servlets by forwarding the
+  weblog's public URLs. Comment posts, RSD and
+  `/roller-ui/rendering/media-resources/` links in entries work as before.
 - **The Permission Denied page links back into Roller.** It now ends with
   links to the Main Menu and the site's home page.
 - **Mail subjects stay on one line.** Line breaks in an entry title or
