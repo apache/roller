@@ -18,6 +18,7 @@ package org.apache.roller.weblogger.ui.core.filters;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.Locale;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -26,12 +27,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
+import org.apache.roller.weblogger.util.I18nMessages;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -53,6 +57,15 @@ class MultipartSizeFilterTest {
         assertEquals(5 * 2 * MIB + MIB, limit(null));
         assertEquals(5 * 2 * MIB + MIB, limit("lots"));
         assertEquals(5 * 2 * MIB + MIB, limit("-1"));
+        assertEquals(5 * 2 * MIB + MIB, limit("NaN"));
+        assertEquals(5 * 2 * MIB + MIB, limit("-Infinity"));
+    }
+
+    @Test
+    void veryLargeOrInfiniteUploadSettingClampsToMaxLong() {
+        assertEquals(Long.MAX_VALUE, limit("Infinity"));
+        assertEquals(Long.MAX_VALUE, limit("100000000000000"));
+        assertEquals(Long.MAX_VALUE, limit("2000000000000"));
     }
 
     @Test
@@ -63,7 +76,9 @@ class MultipartSizeFilterTest {
 
         filter(request, response, chain, "2.00");
 
-        verify(response).sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+        String expectedMessage = I18nMessages.getMessages(Locale.ENGLISH)
+                .getString("error.postTooLarge");
+        verify(response).sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, expectedMessage);
         verify(request, never()).getInputStream();
         verifyNoInteractions(chain);
     }
@@ -78,7 +93,8 @@ class MultipartSizeFilterTest {
         filter(request, response, chain, "10");
 
         verify(chain).doFilter(any(), eq(response));
-        verify(response, never()).sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+        verify(response, never()).sendError(anyInt());
+        verify(response, never()).sendError(anyInt(), anyString());
     }
 
     @Test
@@ -133,6 +149,7 @@ class MultipartSizeFilterTest {
         when(request.getMethod()).thenReturn("POST");
         when(request.getContentType()).thenReturn("multipart/form-data; boundary=x");
         when(request.getContentLengthLong()).thenReturn(length);
+        when(request.getLocale()).thenReturn(Locale.ENGLISH);
         return request;
     }
 

@@ -138,6 +138,16 @@ public class JPAPropertiesManagerImpl implements PropertiesManager {
 
 
     /**
+     * Remove a single property.
+     */
+    @Override
+    public void removeProperty(RuntimeConfigProperty property)
+            throws WebloggerException {
+        this.strategy.remove(property);
+    }
+
+
+    /**
      * Save all properties.
      */
     @Override

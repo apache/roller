@@ -47,6 +47,12 @@ public interface PropertiesManager {
      * Save a single property
      */
     void saveProperty(RuntimeConfigProperty property) throws WebloggerException;
+
+
+    /**
+     * Remove a single property
+     */
+    void removeProperty(RuntimeConfigProperty property) throws WebloggerException;
     
     
     /**

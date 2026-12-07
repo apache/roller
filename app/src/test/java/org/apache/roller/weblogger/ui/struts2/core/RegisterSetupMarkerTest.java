@@ -18,16 +18,12 @@
  */
 package org.apache.roller.weblogger.ui.struts2.core;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 import org.apache.roller.weblogger.TestUtils;
 import org.apache.roller.weblogger.business.PropertiesManager;
 import org.apache.roller.weblogger.business.WebloggerFactory;
-import org.apache.roller.weblogger.business.startup.WebloggerStartup;
 import org.apache.roller.weblogger.pojos.RuntimeConfigProperty;
 import org.apache.roller.weblogger.ui.core.RollerContext;
 import org.apache.roller.weblogger.ui.core.security.BootstrapSecurity;
@@ -85,19 +81,15 @@ class RegisterSetupMarkerTest {
         }
         if (savedRegistration != null) {
             setProperty(REGISTRATION, savedRegistration);
+        } else {
+            removeProperty(REGISTRATION);
         }
         if (savedMarker != null) {
             setProperty(savedMarker.getName(), savedMarker.getValue());
+        } else {
+            removeProperty(BootstrapSecurity.COMPLETION_PROPERTY);
         }
         TestUtils.endSession(true);
-        if (savedMarker == null) {
-            try (Connection con = WebloggerStartup.getDatabaseProvider().getConnection();
-                 PreparedStatement delete = con.prepareStatement(
-                         "delete from roller_properties where name = ?")) {
-                delete.setString(1, BootstrapSecurity.COMPLETION_PROPERTY);
-                delete.executeUpdate();
-            }
-        }
     }
 
     @Test
@@ -135,6 +127,14 @@ class RegisterSetupMarkerTest {
             property.setValue(value);
         }
         properties.saveProperty(property);
+    }
+
+    private static void removeProperty(String name) throws Exception {
+        PropertiesManager properties = properties();
+        RuntimeConfigProperty property = properties.getProperty(name);
+        if (property != null) {
+            properties.removeProperty(property);
+        }
     }
 
     private static Register register(String userName) {

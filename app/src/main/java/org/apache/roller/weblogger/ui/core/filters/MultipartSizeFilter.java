@@ -35,6 +35,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
+import org.apache.roller.weblogger.util.I18nMessages;
 
 /**
  * Limits the size of multipart requests to the Roller UI, ahead of the Struts
@@ -73,7 +74,10 @@ public class MultipartSizeFilter implements Filter {
             LOG.warn("Refusing a multipart request of " + httpRequest.getContentLengthLong()
                     + " bytes; the limit is " + limit + " bytes (uploads.file.maxsize)");
             HttpServletResponse httpResponse = (HttpServletResponse) response;
-            httpResponse.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+            httpResponse.sendError(
+                    HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
+                    I18nMessages.getMessages(httpRequest.getLocale())
+                            .getString("error.postTooLarge"));
             return;
         }
 
@@ -101,7 +105,18 @@ public class MultipartSizeFilter implements Filter {
                 LOG.debug("uploads.file.maxsize is not a number, using the default");
             }
         }
-        return (long) Math.ceil(megabytes * MIB) * FILE_FIELDS + FORM_BYTES;
+        if (Double.isInfinite(megabytes)) {
+            return Long.MAX_VALUE;
+        }
+        double perFile = Math.ceil(megabytes * MIB);
+        if (perFile >= Long.MAX_VALUE) {
+            return Long.MAX_VALUE;
+        }
+        try {
+            return Math.addExact(Math.multiplyExact((long) perFile, FILE_FIELDS), FORM_BYTES);
+        } catch (ArithmeticException e) {
+            return Long.MAX_VALUE;
+        }
     }
 
     @Override
