@@ -107,9 +107,6 @@ body {
     width: 100%;
     background: #f00;
 }
-.bannerBox {
-    background: url("two-banner.gif") repeat-x top;
-}
 .bannerStatusBox {
     background: #ad3431;
     color: white;
