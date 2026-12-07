@@ -349,8 +349,20 @@ public abstract class UIAction extends ActionSupport
     }
     
     public String getPageTitle() {
-        return getText(pageTitle);
+        return isPageTitleKey(pageTitle) ? getText(pageTitle) : "";
     }
+
+    /**
+     * A page title is a message key from struts.xml or the action, made of
+     * letters, digits, dots, dashes and underscores. Struts evaluates part of
+     * an unknown key, so nothing else is looked up.
+     */
+    static boolean isPageTitleKey(String key) {
+        return key != null && PAGE_TITLE_KEY.matcher(key).matches();
+    }
+
+    private static final java.util.regex.Pattern PAGE_TITLE_KEY =
+            java.util.regex.Pattern.compile("[A-Za-z0-9_.-]+");
 
     public void setPageTitle(String pageTitle) {
         // disabled by default as it causes page titles not
