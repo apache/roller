@@ -24,7 +24,7 @@
 
     <groupId>org.apache.roller</groupId>
     <artifactId>roller-playwright-tests</artifactId>
-    <version>7.0.0</version>
+    <version>7.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>Roller Playwright tests</name>
 
