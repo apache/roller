@@ -35,20 +35,21 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
+import org.apache.roller.weblogger.ui.struts2.editor.MediaFileAdd;
 import org.apache.roller.weblogger.util.I18nMessages;
 
 /**
  * Limits the size of multipart requests to the Roller UI, ahead of the Struts
  * filter that parses them. The limit follows the site's
  * <code>uploads.file.maxsize</code> setting, so raising it in Site Settings
- * also raises this limit: room for five files of that size (the media upload
- * form has five file fields) plus 1 MiB for the other form fields.
+ * also raises this limit: room for as many files of that size as one media
+ * upload may contain (<code>uploads.maxFilesPerRequest</code>) plus 1 MiB for
+ * the other form fields.
  */
 public class MultipartSizeFilter implements Filter {
 
     private static final Log LOG = LogFactory.getLog(MultipartSizeFilter.class);
     private static final long MIB = 1024L * 1024L;
-    static final int FILE_FIELDS = 5;
     private static final long FORM_BYTES = MIB;
     private static final double DEFAULT_FILE_MEGABYTES = 2.0;
 
@@ -72,7 +73,8 @@ public class MultipartSizeFilter implements Filter {
         long limit = maxRequestBytes();
         if (httpRequest.getContentLengthLong() > limit) {
             LOG.warn("Refusing a multipart request of " + httpRequest.getContentLengthLong()
-                    + " bytes; the limit is " + limit + " bytes (uploads.file.maxsize)");
+                    + " bytes; the limit is " + limit
+                    + " bytes (uploads.file.maxsize, uploads.maxFilesPerRequest)");
             HttpServletResponse httpResponse = (HttpServletResponse) response;
             httpResponse.sendError(
                     HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
@@ -113,7 +115,7 @@ public class MultipartSizeFilter implements Filter {
             return Long.MAX_VALUE;
         }
         try {
-            return Math.addExact(Math.multiplyExact((long) perFile, FILE_FIELDS), FORM_BYTES);
+            return Math.addExact(Math.multiplyExact((long) perFile, (long) MediaFileAdd.maxFilesPerRequest()), FORM_BYTES);
         } catch (ArithmeticException e) {
             return Long.MAX_VALUE;
         }

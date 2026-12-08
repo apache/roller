@@ -424,6 +424,11 @@ public class MediaFileAdd extends MediaFileBase implements UploadedFilesAware {
 
     /** Most files one upload may contain (uploads.maxFilesPerRequest). */
     public int getMaxFiles() {
+        return maxFilesPerRequest();
+    }
+
+    /** @return the most files one media upload may contain, at least one */
+    public static int maxFilesPerRequest() {
         return Math.max(1, WebloggerConfig.getIntProperty("uploads.maxFilesPerRequest", 20));
     }
 

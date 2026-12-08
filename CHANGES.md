@@ -65,9 +65,9 @@
   draft.** Deleting from the entry editor removed the draft, then opened the
   entries list, which needs the Author role. They now return to the editor.
 - **Multipart upload limits follow Site Settings.** Multipart requests to the
-  Roller UI allow five files of the "Maximum file size" set in Site Settings
-  plus 1 MiB of form data (11 MiB with the default 2 MB), and the limit
-  follows that setting.
+  Roller UI allow as many files of the "Maximum file size" set in Site
+  Settings as one media upload may contain (`uploads.maxFilesPerRequest`, 20
+  by default), plus 1 MiB of form data: 41 MiB with the default 2 MB.
 - **Weblog content is served only at the weblog's own addresses.** Direct
   requests to `/roller-ui/rendering/page/`, `feed/`, `search/` and
   `resources/` now answer 404; Roller reaches those servlets by forwarding the
