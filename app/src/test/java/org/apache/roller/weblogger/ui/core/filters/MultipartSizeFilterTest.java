@@ -26,6 +26,7 @@ import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.apache.roller.weblogger.config.WebloggerConfig;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
 import org.apache.roller.weblogger.util.I18nMessages;
 import org.junit.jupiter.api.Test;
@@ -51,14 +52,21 @@ class MultipartSizeFilterTest {
 
     @Test
     void limitFollowsTheUploadSetting() {
-        assertEquals(5 * 2 * MIB + MIB, limit("2.00"));
-        assertEquals(5 * 50 * MIB + MIB, limit("50"));
+        assertEquals(20 * 2 * MIB + MIB, limit("2.00"));
+        assertEquals(20 * 50 * MIB + MIB, limit("50"));
         // unset or invalid settings fall back to the 2 MiB default
-        assertEquals(5 * 2 * MIB + MIB, limit(null));
-        assertEquals(5 * 2 * MIB + MIB, limit("lots"));
-        assertEquals(5 * 2 * MIB + MIB, limit("-1"));
-        assertEquals(5 * 2 * MIB + MIB, limit("NaN"));
-        assertEquals(5 * 2 * MIB + MIB, limit("-Infinity"));
+        assertEquals(20 * 2 * MIB + MIB, limit(null));
+        assertEquals(20 * 2 * MIB + MIB, limit("lots"));
+        assertEquals(20 * 2 * MIB + MIB, limit("-1"));
+        assertEquals(20 * 2 * MIB + MIB, limit("NaN"));
+        assertEquals(20 * 2 * MIB + MIB, limit("-Infinity"));
+    }
+
+    @Test
+    void limitFollowsTheFilesPerUploadSetting() {
+        assertEquals(5 * 2 * MIB + MIB, limit("2.00", 5));
+        // fewer than one file is treated as one
+        assertEquals(2 * MIB + MIB, limit("2.00", 0));
     }
 
     @Test
@@ -70,7 +78,7 @@ class MultipartSizeFilterTest {
 
     @Test
     void refusesADeclaredLengthOverTheLimit() throws Exception {
-        HttpServletRequest request = multipart(11 * MIB + 1);
+        HttpServletRequest request = multipart(41 * MIB + 1);
         HttpServletResponse response = mock(HttpServletResponse.class);
         FilterChain chain = mock(FilterChain.class);
 
@@ -84,8 +92,22 @@ class MultipartSizeFilterTest {
     }
 
     @Test
+    void allowsAFullUploadOfMaximumSizeFiles() throws Exception {
+        // 20 files of 2 MiB each, plus a little form data
+        HttpServletRequest request = multipart(40 * MIB + 64 * 1024);
+        when(request.getInputStream()).thenReturn(stream(new byte[16]));
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+
+        filter(request, response, chain, "2.00");
+
+        verify(chain).doFilter(any(), eq(response));
+        verify(response, never()).sendError(anyInt(), anyString());
+    }
+
+    @Test
     void aRaisedUploadSettingAllowsALargerRequest() throws Exception {
-        HttpServletRequest request = multipart(40 * MIB);
+        HttpServletRequest request = multipart(100 * MIB);
         when(request.getInputStream()).thenReturn(stream(new byte[16]));
         HttpServletResponse response = mock(HttpServletResponse.class);
         FilterChain chain = mock(FilterChain.class);
@@ -100,7 +122,7 @@ class MultipartSizeFilterTest {
     @Test
     void stopsReadingABodyOfUnknownLengthPastTheLimit() throws Exception {
         HttpServletRequest request = multipart(-1);
-        when(request.getInputStream()).thenReturn(stream(new byte[(int) (11 * MIB + 1)]));
+        when(request.getInputStream()).thenReturn(stream(new byte[(int) (41 * MIB + 1)]));
         HttpServletResponse response = mock(HttpServletResponse.class);
         FilterChain chain = mock(FilterChain.class);
         doAnswer(call -> {
@@ -128,16 +150,29 @@ class MultipartSizeFilterTest {
     }
 
     private static long limit(String megabytes) {
-        try (MockedStatic<WebloggerRuntimeConfig> config = mockStatic(WebloggerRuntimeConfig.class)) {
+        return limit(megabytes, 20);
+    }
+
+    private static long limit(String megabytes, int filesPerUpload) {
+        try (MockedStatic<WebloggerRuntimeConfig> config = mockStatic(WebloggerRuntimeConfig.class);
+             MockedStatic<WebloggerConfig> files = filesPerUpload(filesPerUpload)) {
             config.when(() -> WebloggerRuntimeConfig.getProperty("uploads.file.maxsize"))
                     .thenReturn(megabytes);
             return MultipartSizeFilter.maxRequestBytes();
         }
     }
 
+    private static MockedStatic<WebloggerConfig> filesPerUpload(int count) {
+        MockedStatic<WebloggerConfig> config = mockStatic(WebloggerConfig.class);
+        config.when(() -> WebloggerConfig.getIntProperty("uploads.maxFilesPerRequest", 20))
+                .thenReturn(count);
+        return config;
+    }
+
     private static void filter(HttpServletRequest request, HttpServletResponse response,
                                FilterChain chain, String megabytes) throws Exception {
-        try (MockedStatic<WebloggerRuntimeConfig> config = mockStatic(WebloggerRuntimeConfig.class)) {
+        try (MockedStatic<WebloggerRuntimeConfig> config = mockStatic(WebloggerRuntimeConfig.class);
+             MockedStatic<WebloggerConfig> files = filesPerUpload(20)) {
             config.when(() -> WebloggerRuntimeConfig.getProperty("uploads.file.maxsize"))
                     .thenReturn(megabytes);
             new MultipartSizeFilter().doFilter(request, response, chain);
