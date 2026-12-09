@@ -227,10 +227,9 @@ public class FileContentManagerImpl implements FileContentManager {
                 .getProperty("uploads.types.allowed");
         String forbids = WebloggerRuntimeConfig
                 .getProperty("uploads.types.forbid");
-        String[] allowFiles = StringUtils.split(
-                StringUtils.deleteWhitespace(allows), ",");
-        String[] forbidFiles = StringUtils.split(
-                StringUtils.deleteWhitespace(forbids), ",");
+        // entries may be separated by commas, spaces or both
+        String[] allowFiles = StringUtils.split(allows, ", \t\r\n");
+        String[] forbidFiles = StringUtils.split(forbids, ", \t\r\n");
         if (!checkFileType(allowFiles, forbidFiles, fileName, contentType)) {
             String[] args = { fileName, contentType };
             messages.addError("error.upload.forbiddenFile", args);

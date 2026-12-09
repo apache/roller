@@ -184,4 +184,55 @@ public class FileContentManagerTest  {
         TestUtils.teardownWeblog(testWeblog.getId());
         TestUtils.teardownUser(testUser.getUserName());
     }
+
+    /**
+     * Allowed and forbidden extensions may be separated by commas, spaces or
+     * both, so "jpg png" allows both types instead of a single "jpgpng".
+     */
+    @Test
+    public void testFileTypeListSeparators() throws Exception {
+
+        testUser = TestUtils.setupUser("FCMTest_userName3");
+        testWeblog = TestUtils.setupWeblog("FCMTest_handle3", testUser);
+        TestUtils.endSession(true);
+
+        FileContentManager fmgr = WebloggerFactory.getWeblogger().getFileContentManager();
+        PropertiesManager pmgr = WebloggerFactory.getWeblogger().getPropertiesManager();
+
+        for (String allowed : new String[] { "jpg png", "jpg,png", "jpg, png", " png ,  jpg " }) {
+            Map<String, RuntimeConfigProperty> config = pmgr.getProperties();
+            config.get("uploads.types.allowed").setValue(allowed);
+            config.get("uploads.types.forbid").setValue("exe");
+            pmgr.saveProperties(config);
+            TestUtils.endSession(true);
+
+            RollerMessages msgs = new RollerMessages();
+            assertTrue(fmgr.canSave(testWeblog, "ph.jpg", "image/jpeg", 10, msgs),
+                    "ph.jpg should be allowed by \"" + allowed + "\"");
+            assertTrue(fmgr.canSave(testWeblog, "ph.png", "image/png", 10, new RollerMessages()),
+                    "ph.png should be allowed by \"" + allowed + "\"");
+            assertFalse(fmgr.canSave(testWeblog, "ph.gif", "image/gif", 10, new RollerMessages()),
+                    "ph.gif should not be allowed by \"" + allowed + "\"");
+        }
+
+        // a space-separated forbidden list blocks each entry
+        Map<String, RuntimeConfigProperty> config = pmgr.getProperties();
+        config.get("uploads.types.allowed").setValue("");
+        config.get("uploads.types.forbid").setValue("exe sh");
+        pmgr.saveProperties(config);
+        TestUtils.endSession(true);
+
+        RollerMessages msgs = new RollerMessages();
+        assertFalse(fmgr.canSave(testWeblog, "run.sh", "text/x-sh", 10, msgs));
+        assertEquals("error.upload.forbiddenFile", msgs.getErrors().next().getKey());
+        assertTrue(fmgr.canSave(testWeblog, "ph.jpg", "image/jpeg", 10, new RollerMessages()));
+
+        config = pmgr.getProperties();
+        config.get("uploads.types.allowed").setValue("");
+        config.get("uploads.types.forbid").setValue("");
+        pmgr.saveProperties(config);
+        TestUtils.endSession(true);
+        TestUtils.teardownWeblog(testWeblog.getId());
+        TestUtils.teardownUser(testUser.getUserName());
+    }
 }
