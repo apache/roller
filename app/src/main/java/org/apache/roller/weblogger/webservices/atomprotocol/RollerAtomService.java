@@ -183,7 +183,7 @@ public class RollerAtomService {
         Weblogger roller = WebloggerFactory.getWeblogger();
         Map<String, RuntimeConfigProperty> config = roller.getPropertiesManager().getProperties();
         String allows = config.get("uploads.types.allowed").getValue();
-        String[] rules = StringUtils.split(StringUtils.deleteWhitespace(allows), ",");
+        String[] rules = StringUtils.split(allows, ", \t\r\n");
         if (rules != null) {
             for (String rule : rules) {
                 if (rule.indexOf('/') == -1) {

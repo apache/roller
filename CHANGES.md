@@ -59,6 +59,10 @@
 
 ### Bug fixes
 
+- **Allowed and forbidden upload extensions can be separated by spaces.**
+  "jpg png" used to be read as one extension, "jpgpng", so every upload was
+  rejected. Commas, spaces or both now work, the settings say so, and the
+  upload error points administrators to Server Admin, Configuration.
 - **New users can register after the first.** Registrations after the first
   administrator's failed with a database error; they now work again.
 - **Limited members no longer see an access denied page after deleting a

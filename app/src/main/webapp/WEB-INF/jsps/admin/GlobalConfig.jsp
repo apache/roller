@@ -45,9 +45,17 @@
             </s:elseif>
 
             <%-- "string" type means use a simple textbox --%>
+            <%-- a "<key>.help" message, if there is one, goes under the field --%>
             <s:elseif test="#pd.type == 'string'">
-                <s:textfield name="%{#pd.name}" label="%{getText(#pd.key)}" size="35"
-                             value="%{properties[#pd.name].value} "/>
+                <s:set var="help" value="getText(#pd.key + '.help', '')"/>
+                <s:if test="#help != ''">
+                    <s:textfield name="%{#pd.name}" label="%{getText(#pd.key)}" size="35"
+                                 value="%{properties[#pd.name].value} " helpText="%{#help}"/>
+                </s:if>
+                <s:else>
+                    <s:textfield name="%{#pd.name}" label="%{getText(#pd.key)}" size="35"
+                                 value="%{properties[#pd.name].value} "/>
+                </s:else>
             </s:elseif>
 
             <%-- "text" type means use a full textarea --%>
