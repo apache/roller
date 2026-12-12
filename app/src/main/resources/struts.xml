@@ -189,6 +189,14 @@
             <result name="done" type="redirectAction">menu</result>
             <allowed-methods>accept,decline,execute</allowed-methods>
         </action>
+        
+        <!-- Global maintenance -->
+        <action name="globalMaintenance!*" method="{1}"
+                class="org.apache.roller.weblogger.ui.struts2.admin.GlobalMaintenance">
+            <result name="input" type="tiles">.GlobalMaintenance</result>
+            <result name="success" type="tiles">.GlobalMaintenance</result>
+            <allowed-methods><![CDATA[regex:([A-Za-z]*)]]></allowed-methods>
+        </action>
 
     </package>
     
