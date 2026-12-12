@@ -158,14 +158,19 @@ table.mm_table_actions td {
     border: 1px gray solid;
 }
 
+/* Bootstrap 5 paints every table cell with --bs-table-bg, which hides a
+   background set on the row, so status rows set that variable instead. */
 td.pendingentry, tr.pendingentry {
-    background: #ffcccc !important;
+    --bs-table-bg: #ffcccc;
+    background: #ffcccc;
 }
 td.draftentry, tr.draftentry {
-    background: #ffffcc !important;
+    --bs-table-bg: #ffffcc;
+    background: #ffffcc;
 }
 td.scheduledentry, tr.scheduledentry {
-    background: #EEEEE0 !important;
+    --bs-table-bg: #EEEEE0;
+    background: #EEEEE0;
 }
 
 .entryEditSidebarLink > a {
@@ -1324,6 +1329,7 @@ body {
 /* members */
 
 tr.rollertable_pending {
+    --bs-table-bg: #ffffcc;
     background: #ffffcc;
 }
 

@@ -59,6 +59,10 @@
 
 ### Bug fixes
 
+- **Draft, pending and scheduled entries are highlighted again.** The entries
+  list showed every row in the same colors, so the Draft, Pending and
+  Scheduled key above it matched nothing. Pending invitations on the Members
+  page get their highlight back too.
 - **Allowed and forbidden upload extensions can be separated by spaces.**
   "jpg png" used to be read as one extension, "jpgpng", so every upload was
   rejected. Commas, spaces or both now work, the settings say so, and the
