@@ -184,7 +184,7 @@ public class SecurityConfig {
         // login form instead of the bare 403 page
         AccessDeniedHandler accessDenied = new AccessDeniedHandlerImpl();
         http.exceptionHandling(exceptions -> exceptions
-                .authenticationEntryPoint(entryPoint)
+                .authenticationEntryPoint(LoginReturnPage.remembering(entryPoint))
                 .accessDeniedHandler((request, response, e) -> {
                     if (e instanceof CsrfException) {
                         response.sendRedirect(request.getContextPath() + LOGIN_PAGE + "?error=expired");
