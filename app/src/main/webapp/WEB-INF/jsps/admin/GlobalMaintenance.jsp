@@ -21,19 +21,19 @@
 <p class="subtitle"><s:text name="maintenance.global.subtitle" /></p>
 <script type="text/javascript">
 function confirmGlobalTask(action) {
-	$('#messageDialog').dialog({
-		width: 500,
-		modal: true,
-		buttons: [{ text: 'No', click: function () { $(this).dialog('close'); } },
-				  { text: 'Yes', click: function () { $(this).dialog('close'); $("#globalMaintenance").attr("action", "<s:url action='"+action+"' />").trigger('submit'); } }]
-	});
-	return false;
+    $('#messageDialog').dialog({
+        width: 500,
+        modal: true,
+        buttons: [{ text: 'No', click: function () { $(this).dialog('close'); } },
+                { text: 'Yes', click: function () { $(this).dialog('close'); $("#globalMaintenance").attr("action", "<s:url action='"+action+"' />").trigger('submit'); } }]
+    });
+    return false;
 }
 </script>
 
 <%-- popup dialog box --%>
 <div id="messageDialog" title="Message" style="display:none;">
-	<div id="message"><p><s:text name="maintenance.global.confirm"/></p></div>
+    <div id="message"><p><s:text name="maintenance.global.confirm"/></p></div>
 </div>
 
 <s:form action="globalMaintenance" theme="bootstrap" cssClass="form-horizontal">

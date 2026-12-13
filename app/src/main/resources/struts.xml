@@ -284,7 +284,6 @@
         <!-- Global maintenance -->
         <action name="globalMaintenance!*"
                 class="org.apache.roller.weblogger.ui.struts2.admin.GlobalMaintenance">
-            <result name="input" type="tiles">.GlobalMaintenance</result>
             <result name="success" type="tiles">.GlobalMaintenance</result>
             <allowed-methods>indexAll,checkEmailService,adHockJob</allowed-methods>
         </action>
