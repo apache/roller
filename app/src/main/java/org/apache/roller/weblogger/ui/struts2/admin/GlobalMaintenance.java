@@ -19,8 +19,6 @@
 
 package org.apache.roller.weblogger.ui.struts2.admin;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.util.Collections;
 import java.util.List;
 
@@ -29,13 +27,8 @@ import org.apache.commons.logging.LogFactory;
 import org.apache.roller.weblogger.WebloggerException;
 import org.apache.roller.weblogger.business.WebloggerFactory;
 import org.apache.roller.weblogger.business.search.IndexManager;
-import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
 import org.apache.roller.weblogger.pojos.GlobalPermission;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
-import org.apache.roller.weblogger.util.MailUtil;
-
-import io.micrometer.common.util.StringUtils;
-import jakarta.mail.MessagingException;
 
 /**
  * Allows Administrator to perform global maintenance operations
@@ -98,56 +91,7 @@ public class GlobalMaintenance extends UIAction {
      */
     public String checkEmailService() {
 
-        try {
-
-            if (MailUtil.isMailConfigured()) {
-
-                String subject = "Action - GlobalMaintenance.checkEmailService()";
-                String content = "Just a test email to Sysadmin using MailUtil.sendTextMessage(..) to : "
-                        + WebloggerRuntimeConfig.getProperty("site.adminemail") + ".";
-
-                String to = WebloggerRuntimeConfig.getProperty("site.adminemail");
-                String from = WebloggerRuntimeConfig.getProperty("site.adminemail");
-
-                if (StringUtils.isNotEmpty(from) && StringUtils.isNotEmpty(to)) {
-
-                    MailUtil.sendTextMessage(from, new String[] { to }, null /* cc */, null/* bcc */, subject, content);
-
-                    addActionMessage("Success sending Sysadmin Email using MailUtil.sendTextMessage(..)");
-
-                } else {
-
-                    String msg = "ERROR: Problem sending sysadmin email. Recipients, to: " + to + " from : " + from;
-                    log.error(msg);
-                    addActionError(msg);
-                }
-
-            } else {
-
-                addActionError("Email is not configured. See logs for more details.");
-            }
-
-        } catch (MessagingException me) {
-
-            // As we might be on a remote server show stack trace
-            String msg = "Error sending Sysadmin Email using MailUtil.sendTextMessage(..) : ";
-
-            StringWriter sw = new StringWriter();
-            PrintWriter pw = new PrintWriter(sw);
-            pw.print(" [ ");
-            pw.print(me.getClass().getName());
-            pw.print(" ] ");
-            me.printStackTrace(pw);
-            msg += sw.toString();
-
-            log.error(msg);
-            addActionError(msg);
-
-        }
-
-        if (hasActionErrors()) {
-            addActionError("Problem connecting to email provider, email service not available.");
-        }
+        // TODO
 
         return SUCCESS;
     }
