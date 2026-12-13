@@ -20,7 +20,7 @@
 
 <p class="subtitle"><s:text name="maintenance.global.subtitle" /></p>
 <script type="text/javascript">
-function confirm(action) {
+function confirmGlobalTask(action) {
 	$('#messageDialog').dialog({
 		width: 500,
 		modal: true,
@@ -61,7 +61,7 @@ function confirm(action) {
             <tr>
                 <td>
                      <%-- Ad Hock Job --%>
-                     <s:text name="maintenance.prompt.adhock" />&nbsp;:&nbsp;<s:submit value="%{#now}" onclick="confirm('globalMaintenance!adHockJob');return false;" />
+                     <s:text name="maintenance.prompt.adhock" />&nbsp;:&nbsp;<s:submit value="%{#now}" onclick="confirmGlobalTask('globalMaintenance!adHockJob');return false;" />
                 </td>
             </tr>
         </table>
