@@ -19,6 +19,8 @@
 
 package org.apache.roller.weblogger.ui.struts2.admin;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.Collections;
 import java.util.List;
 
@@ -32,6 +34,7 @@ import org.apache.roller.weblogger.pojos.GlobalPermission;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
 import org.apache.roller.weblogger.util.MailUtil;
 
+import io.micrometer.common.util.StringUtils;
 import jakarta.mail.MessagingException;
 
 /**
@@ -97,35 +100,53 @@ public class GlobalMaintenance extends UIAction {
 
         try {
 
-            String subject = "Action - GlobalMaintenance.checkEmailService()";
-            String content = "Just a test email to Sysadmin using MailUtil.sendTextMessage(..) to : "
-                    + WebloggerRuntimeConfig.getProperty("site.adminemail") + ".";
+            if (MailUtil.isMailConfigured()) {
 
-            String to = WebloggerRuntimeConfig.getProperty("site.adminemail");
-            String from = WebloggerRuntimeConfig.getProperty("site.adminemail");
+                String subject = "Action - GlobalMaintenance.checkEmailService()";
+                String content = "Just a test email to Sysadmin using MailUtil.sendTextMessage(..) to : "
+                        + WebloggerRuntimeConfig.getProperty("site.adminemail") + ".";
 
-            if (from != null && to != null) {
+                String to = WebloggerRuntimeConfig.getProperty("site.adminemail");
+                String from = WebloggerRuntimeConfig.getProperty("site.adminemail");
 
-                MailUtil.sendTextMessage(from, new String[] { to }, null /* cc */, null/* bcc */, subject, content);
+                if (StringUtils.isNotEmpty(from) && StringUtils.isNotEmpty(to)) {
 
-                addActionMessage("Success sending Sysadmin Email using MailUtil.sendTextMessage(..)");
+                    MailUtil.sendTextMessage(from, new String[] { to }, null /* cc */, null/* bcc */, subject, content);
+
+                    addActionMessage("Success sending Sysadmin Email using MailUtil.sendTextMessage(..)");
+
+                } else {
+
+                    String msg = "ERROR: Problem sending sysadmin email. Recipients, to: " + to + " from : " + from;
+                    log.error(msg);
+                    addActionError(msg);
+                }
 
             } else {
-                log.error("ERROR: Problem sending sysadmin email. Recipients, to: " + to + " from : " + from);
-                addActionError("**** Problem sending Sysadmin Email using MailUtil.sendTextMessage(..) ****");
+
+                addActionError("Email is not configured. See logs for more details.");
             }
 
         } catch (MessagingException me) {
 
-            log.error("Error sending Sysadmin Email using MailUtil.sendTextMessage(..)", me);
+            // As we might be on a remote server show stack trace
+            String msg = "Error sending Sysadmin Email using MailUtil.sendTextMessage(..) : ";
 
-            addActionError("**** Problem sending Sysadmin Email using MailUtil.sendTextMessage(..) ****");
+            StringWriter sw = new StringWriter();
+            PrintWriter pw = new PrintWriter(sw);
+            pw.print(" [ ");
+            pw.print(me.getClass().getName());
+            pw.print(" ] ");
+            me.printStackTrace(pw);
+            msg += sw.toString();
+
+            log.error(msg);
+            addActionError(msg);
 
         }
 
         if (hasActionErrors()) {
-            addActionError(
-                    "Problem connecting to email provider, email service not availble. See logs for more details.");
+            addActionError("Problem connecting to email provider, email service not available.");
         }
 
         return SUCCESS;
@@ -140,6 +161,8 @@ public class GlobalMaintenance extends UIAction {
     public String adHockJob() throws WebloggerException {
 
         try {
+
+            // Use this to fix any data changes that would be difficult to do via sql.
 
             addMessage("maintenance.global.completednormally");
 
