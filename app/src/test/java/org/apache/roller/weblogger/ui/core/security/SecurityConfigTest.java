@@ -26,6 +26,7 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -355,7 +356,7 @@ class SecurityConfigTest {
     }
 
     @Test
-    void aPostFromAFormsResultPageDoesNotReturnToTheForm() throws Exception {
+    void aPostFromAFormsResultPageReturnsToTheActionsPage() throws Exception {
         // the result of Clear is shown at cacheInfo!clear.rol, which a GET may not call
         FilterChainProxy chain = chain(WithUser.class);
         MockHttpSession session = new MockHttpSession(servletContext);
@@ -366,7 +367,7 @@ class SecurityConfigTest {
 
         MockHttpServletResponse right = new MockHttpServletResponse();
         outcome(chain, login(chain, "bob", "secret", session), right);
-        assertEquals("/", right.getRedirectedUrl());
+        assertEquals("/roller-ui/admin/cacheInfo.rol", right.getRedirectedUrl());
 
         // a page shown by a display method is still returned to
         MockHttpSession another = new MockHttpSession(servletContext);
@@ -377,6 +378,35 @@ class SecurityConfigTest {
         MockHttpServletResponse back = new MockHttpServletResponse();
         outcome(chain, login(chain, "bob", "secret", another), back);
         assertEquals("/roller-ui/authoring/entryEdit!edit.rol?weblog=myblog", back.getRedirectedUrl());
+    }
+
+    @Test
+    void aPostReturnsToAPageUnderTheContextPath() throws Exception {
+        Map<String, String> cases = new LinkedHashMap<>();
+        cases.put("http://localhost/roller/roller-ui/admin/cacheInfo.rol", "/roller/roller-ui/admin/cacheInfo.rol");
+        cases.put("http://localhost/roller/roller-ui/admin/cacheInfo!clear.rol", "/roller/roller-ui/admin/cacheInfo.rol");
+        cases.put("http://localhost/rollerevil/roller-ui/menu.rol", "/roller/");
+        cases.put("http://localhost/roller/roller-ui/login.rol", "/roller/");
+        cases.put("http://localhost/roller/roller-ui/logout.rol", "/roller/");
+        for (Map.Entry<String, String> c : cases.entrySet()) {
+            FilterChainProxy chain = chain(WithUser.class);
+            MockHttpSession session = new MockHttpSession(servletContext);
+            MockHttpServletRequest post = request("POST", "/roller/roller-ui/admin/cacheInfo!clear.rol", "");
+            post.setContextPath("/roller");
+            post.setServletPath("/roller-ui/admin/cacheInfo!clear.rol");
+            post.addHeader("Referer", c.getKey());
+            post.setSession(session);
+            assertEquals("302 /roller/roller-ui/login.rol",
+                    outcome(chain, post, new MockHttpServletResponse()), c.getKey());
+
+            MockHttpServletRequest login = login(chain, "bob", "secret", session);
+            login.setContextPath("/roller");
+            login.setRequestURI("/roller/roller_j_security_check");
+            login.setServletPath("/roller_j_security_check");
+            MockHttpServletResponse right = new MockHttpServletResponse();
+            outcome(chain, login, right);
+            assertEquals(c.getValue(), right.getRedirectedUrl(), c.getKey());
+        }
     }
 
     @Test

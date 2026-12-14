@@ -48,6 +48,12 @@ import org.springframework.security.web.savedrequest.SavedRequest;
  * one-time salt is spent and the user may no longer want it, so without this
  * the user would land on the front page. The page comes from the post's
  * {@code Referer}, and only a page of this Roller is accepted.
+ *
+ * <p>The Referer must name this site as the browser sees it: the request's
+ * Host header, its server name and port, or the host of site.absoluteurl.
+ * Behind a proxy that passes none of these on (Apache httpd without
+ * ProxyPreserveHost and no site.absoluteurl, for example), nothing matches
+ * and signing in goes to the front page, as it did before.
  */
 final class LoginReturnPage {
 
@@ -152,14 +158,15 @@ final class LoginReturnPage {
             return null;
         }
         // a page that showed a form's result has the form's action in its
-        // URL, such as cacheInfo!clear.rol, and a GET to it is refused
-        String action = page.substring(page.lastIndexOf('/') + 1);
-        int bang = action.indexOf('!');
+        // URL, such as cacheInfo!clear.rol, and a GET to it is refused, so
+        // return to the action's own page, cacheInfo.rol, instead
+        int slash = path.lastIndexOf('/');
+        int bang = path.indexOf('!', slash);
         if (bang >= 0) {
-            int dot = action.indexOf('.', bang);
-            String method = action.substring(bang + 1, dot < 0 ? action.length() : dot);
+            int dot = path.indexOf('.', bang);
+            String method = path.substring(bang + 1, dot < 0 ? path.length() : dot);
             if (!ValidateSaltInterceptor.isDisplayMethod(method)) {
-                return null;
+                path = path.substring(0, bang) + (dot < 0 ? "" : path.substring(dot));
             }
         }
         return uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery();
