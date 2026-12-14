@@ -31,7 +31,7 @@ RUN mvn -Duser.home=/builder/home -DskipTests=true -B clean install
 
 # STAGE 2 - PACKAGE ------------------------------------------------
 
-FROM tomcat:11.0.29-jdk21-temurin
+FROM tomcat:11.0.30-jdk21-temurin
 
 # Remove existing Tomcat webapps
 
