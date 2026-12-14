@@ -20,12 +20,14 @@ package org.apache.roller.weblogger.ui.rendering.util.cache;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 import org.apache.roller.weblogger.ui.rendering.util.WeblogPageRequest;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
@@ -86,6 +88,25 @@ public class WeblogPageCacheKeyTest {
         for (Function<WeblogPageRequest, String> key : CACHES) {
             assertEquals(key.apply(request("tags", null, null, "java", "roller")),
                     key.apply(request("tags", null, null, "roller", "java")));
+        }
+    }
+
+    @Test
+    public void pageNameIsEncodedInTheKey() {
+        for (Function<WeblogPageRequest, String> key : CACHES) {
+            assertFalse(key.apply(request("page", null, "a/b")).contains("a/b"));
+            assertFalse(key.apply(request("page", "first-post", "a/b")).contains("a/b"));
+        }
+    }
+
+    @Test
+    public void queryParametersAreKeptApartInTheKey() {
+        for (Function<WeblogPageRequest, String> key : CACHES) {
+            WeblogPageRequest one = request("page", null, "archives");
+            one.setCustomParams(Map.of("a", new String[] {"1,b=2"}));
+            WeblogPageRequest two = request("page", null, "archives");
+            two.setCustomParams(Map.of("a", new String[] {"1"}, "b", new String[] {"2"}));
+            assertNotEquals(key.apply(one), key.apply(two));
         }
     }
 }
