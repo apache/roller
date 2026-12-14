@@ -59,6 +59,11 @@
 
 ### Bug fixes
 
+- **Category descriptions are shown as text.** The Hyde, Terminal and
+  PaperMod themes printed a category's description into its page as markup.
+  Descriptions are now escaped before templates get them, and removing HTML
+  from a description, tagline or title also removes unclosed tags whose names
+  have characters such as `_` or `:`.
 - **Signing in with OIDC during initial setup needs the setup token.**
   The setup token page could be skipped by writing the sign-in address
   differently, and an OIDC sign-in during setup created the first account

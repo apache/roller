@@ -21,6 +21,7 @@ package org.apache.roller.weblogger.pojos.wrapper;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import org.apache.commons.text.StringEscapeUtils;
 import org.apache.roller.weblogger.WebloggerException;
 import org.apache.roller.weblogger.business.URLStrategy;
 import org.apache.roller.weblogger.pojos.WeblogCategory;
@@ -66,8 +67,12 @@ public final class WeblogCategoryWrapper {
     }
     
     
+    /**
+     * The description as HTML-escaped text. It is stored as plain text, and
+     * the themes print it into the page as it is.
+     */
     public String getDescription() {
-        return this.pojo.getDescription();
+        return StringEscapeUtils.escapeHtml4(this.pojo.getDescription());
     }
     
     

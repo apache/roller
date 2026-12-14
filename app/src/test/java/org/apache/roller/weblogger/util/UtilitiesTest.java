@@ -297,6 +297,16 @@ public class UtilitiesTest  {
     }
 
     @Test
+    public void testRemoveHTMLDropsUnclosedTagsWithAnyNameCharacters() {
+        // a browser opens an element for each of these, so the handler would run
+        assertEquals("", Utilities.removeHTML("<x_ autofocus onfocus=\"alert(1)\" z", false));
+        assertEquals("", Utilities.removeHTML("<a:b onclick=alert(1) z", false));
+        assertEquals("", Utilities.removeHTML("<x.y/onfocus=alert(1) autofocus", false));
+        assertEquals("note", Utilities.removeHTML("note <x_ autofocus onfocus=alert(1)", false));
+        assertEquals("C<C++ fans", Utilities.removeHTML("C<C++ fans", false));
+    }
+
+    @Test
     public void testRemoveHTMLDefaultAddsSpaceOnlyForTags() {
         assertEquals("about", Utilities.removeHTML("about <img src=x"));
         assertEquals("about", Utilities.removeHTML("about<img/src=x"));
