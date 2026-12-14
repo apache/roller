@@ -65,10 +65,11 @@
                 <interceptor-ref name="staticParams"/>
                 <interceptor-ref name="actionMappingParams"/>
                 <!-- Forms post plain names and one level into a form bean (or
-                     the Planet group, or the Bookmarks folder). -->
+                     the Planet group, or the Bookmarks folder). Messages
+                     and errors come from the action, never the request. -->
                 <interceptor-ref name="params">
                     <param name="acceptParamNames">^\w+$,^(bean|group|folder)\.\w+$</param>
-                    <param name="excludeParams">^action:.*,^method:.*</param>
+                    <param name="excludeParams">^action:.*,^method:.*,(?i)^(actionErrors|actionMessages|fieldErrors)$</param>
                 </interceptor-ref>
                 <interceptor-ref name="conversionError"/>
                 
