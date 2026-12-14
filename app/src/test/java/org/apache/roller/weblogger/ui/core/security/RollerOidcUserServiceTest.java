@@ -26,6 +26,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.apache.roller.weblogger.business.PropertiesManager;
 import org.apache.roller.weblogger.business.UserManager;
 import org.apache.roller.weblogger.business.Weblogger;
@@ -42,6 +44,7 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -486,6 +489,52 @@ class RollerOidcUserServiceTest {
     @Test
     void firstUserDuringInitialSetupKeepsAdminAndCompletesSetup() throws Exception {
         setSetupCompleted(false);
+        HttpServletRequest outer = BootstrapSecurity.enterRequest(requestWithSetupToken());
+        try {
+            firstUserDuringInitialSetup();
+        } finally {
+            BootstrapSecurity.exitRequest(outer);
+        }
+    }
+
+    /**
+     * During initial setup, a provider user whose browser didn't enter the
+     * setup token can't create the first account, however the sign-in URL was
+     * written.
+     */
+    @Test
+    void firstUserDuringInitialSetupWithoutTheSetupTokenIsRefused() throws Exception {
+        setSetupCompleted(false);
+        try (MockedStatic<WebloggerFactory> factory = bootstrappedRoller();
+             MockedStatic<WebloggerConfig> config = oidcBootstrapPolicy(false)) {
+            when(userManager.getUserByOpenIdUrl(SUBJECT)).thenReturn(null);
+            when(userManager.getUserCount()).thenReturn(0L);
+
+            for (HttpServletRequest request : new HttpServletRequest[] {null, new MockHttpServletRequest()}) {
+                HttpServletRequest outer = BootstrapSecurity.enterRequest(request);
+                try {
+                    OAuth2AuthenticationException e = assertThrows(OAuth2AuthenticationException.class,
+                            () -> service.resolveUser(oidcUser(Map.of(
+                                    "preferred_username", "eve",
+                                    "email", "eve@example.com"))));
+                    assertEquals("setup_token_required", e.getError().getErrorCode());
+                } finally {
+                    BootstrapSecurity.exitRequest(outer);
+                }
+            }
+            verify(userManager, never()).addUser(any(User.class));
+            assertFalse(BootstrapSecurity.isCompleted());
+        }
+    }
+
+    private static HttpServletRequest requestWithSetupToken() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.getSession(true).setAttribute(BootstrapSecurity.class.getName() + ".grant",
+                System.currentTimeMillis() + 60_000L);
+        return request;
+    }
+
+    private void firstUserDuringInitialSetup() throws Exception {
         PropertiesManager properties = mock(PropertiesManager.class);
         when(roller.getPropertiesManager()).thenReturn(properties);
         try (MockedStatic<WebloggerFactory> factory = bootstrappedRoller();

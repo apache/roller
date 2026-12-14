@@ -184,6 +184,16 @@ public class RollerOidcUserService implements OAuth2UserService<OidcUserRequest,
                     "OIDC auto-provisioning is disabled; no Roller account exists for " + oidcSubject);
         }
 
+        // During initial setup the first account becomes the administrator, so
+        // only the browser that entered the one-time setup token may create
+        // it. BootstrapSecurityFilter checks the sign-in URLs too, but this
+        // check doesn't depend on how the URL is written.
+        if (!BootstrapSecurity.isCompleted() && !BootstrapSecurity.isValidForCurrentRequest()) {
+            throw new OAuth2AuthenticationException(new OAuth2Error("setup_token_required"),
+                    "Roller's initial setup is not finished. Only the browser that entered the"
+                            + " setup token can create the first account; " + oidcSubject + " was refused.");
+        }
+
         User user = new User();
         user.setId(UUIDGenerator.generateUUID());
         user.setUserName(username);
@@ -212,10 +222,10 @@ public class RollerOidcUserService implements OAuth2UserService<OidcUserRequest,
         boolean bootstrapAdmin = umgr.getUserCount() == 0
                 && WebloggerConfig.getBooleanProperty("users.firstUserAdmin");
 
-        // Until initial setup completes, BootstrapSecurityFilter only lets the
-        // session that redeemed the one-time setup token start an OIDC sign-in,
-        // so this account belongs to the operator: like a form registration it
-        // keeps the first-user admin grant and completes setup.
+        // Until initial setup completes, only the session that redeemed the
+        // one-time setup token gets here (checked above), so this account
+        // belongs to the operator: like a form registration it keeps the
+        // first-user admin grant and completes setup.
         boolean initialSetup = !BootstrapSecurity.isCompleted();
 
         // grants the "editor" role, and "admin" if this is the first user

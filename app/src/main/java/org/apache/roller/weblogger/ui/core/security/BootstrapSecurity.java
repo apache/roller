@@ -42,6 +42,7 @@ public final class BootstrapSecurity {
     private static long expires;
     private static volatile boolean completed;
     private static final ThreadLocal<Boolean> INITIAL = new ThreadLocal<>();
+    private static final ThreadLocal<HttpServletRequest> REQUEST = new ThreadLocal<>();
     private BootstrapSecurity() {
     }
 
@@ -135,6 +136,32 @@ public final class BootstrapSecurity {
     public static boolean isValid(HttpServletRequest request) {
         Object grant = request.getSession(false) == null ? null : request.getSession(false).getAttribute(SESSION);
         return !completed && grant instanceof Long && ((Long) grant) >= System.currentTimeMillis();
+    }
+
+    /**
+     * Makes {@code request} the current request for {@link #isValidForCurrentRequest()},
+     * for code such as OIDC sign-in that Roller calls without the request.
+     *
+     * @return the request that was current before, to give to {@link #exitRequest}
+     */
+    public static HttpServletRequest enterRequest(HttpServletRequest request) {
+        HttpServletRequest outer = REQUEST.get();
+        REQUEST.set(request);
+        return outer;
+    }
+
+    public static void exitRequest(HttpServletRequest outer) {
+        if (outer == null) {
+            REQUEST.remove();
+        } else {
+            REQUEST.set(outer);
+        }
+    }
+
+    /** Whether the current request's session redeemed the setup token, as {@link #isValid} checks. */
+    public static boolean isValidForCurrentRequest() {
+        HttpServletRequest request = REQUEST.get();
+        return request != null && isValid(request);
     }
 
     public static synchronized boolean redeem(HttpServletRequest request, String token) {
