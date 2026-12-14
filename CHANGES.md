@@ -59,6 +59,10 @@
 
 ### Bug fixes
 
+- **Signing in after a form asks you to returns you to that page.** A form
+  submitted after the session ended, such as Clear on the Cache Info page,
+  went to the login page and then to the front page. Signing in now returns
+  to the page the form was on. The form itself is still not resubmitted.
 - **Draft, pending and scheduled entries are highlighted again.** The entries
   list showed every row in the same colors, so the Draft, Pending and
   Scheduled key above it matched nothing. Pending invitations on the Members

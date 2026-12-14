@@ -27,15 +27,19 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.roller.weblogger.ui.core.RollerSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.RequestCache;
 
 /**
  * Records a successful login in its session, then lets another handler send
  * the user on. Roller ends a session when its user's password is no longer
- * the one recorded here.
+ * the one recorded here. A form posted while signed out returns to the page
+ * it was posted from (see LoginReturnPage).
  */
 public class RollerLoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private final AuthenticationSuccessHandler next;
+    private final RequestCache requestCache = new HttpSessionRequestCache();
 
     public RollerLoginSuccessHandler(AuthenticationSuccessHandler next) {
         this.next = next;
@@ -45,6 +49,13 @@ public class RollerLoginSuccessHandler implements AuthenticationSuccessHandler {
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {
         RollerSession.loggedIn(request, authentication);
+        // a form posted while signed out returns to the page it came from
+        String page = LoginReturnPage.take(request);
+        if (page != null) {
+            requestCache.removeRequest(request, response);
+            response.sendRedirect(response.encodeRedirectURL(page));
+            return;
+        }
         next.onAuthenticationSuccess(request, response, authentication);
     }
 }

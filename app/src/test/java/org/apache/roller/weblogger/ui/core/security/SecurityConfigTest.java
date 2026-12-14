@@ -26,6 +26,7 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -36,11 +37,16 @@ import java.util.stream.Stream;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.Cookie;
+import org.apache.roller.weblogger.business.PropertiesManager;
+import org.apache.roller.weblogger.business.Weblogger;
+import org.apache.roller.weblogger.business.WebloggerFactory;
 import org.apache.roller.weblogger.config.WebloggerConfig;
+import org.apache.roller.weblogger.pojos.RuntimeConfigProperty;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.mockito.MockedStatic;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -72,6 +78,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 /**
  * Sends requests through the filter chain SecurityConfig builds.
@@ -275,6 +284,219 @@ class SecurityConfigTest {
         post.setQueryString("weblog=myblog");
         post.setSession(session);
         assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()));
+
+        MockHttpServletResponse right = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", session), right);
+        assertEquals("/", right.getRedirectedUrl());
+    }
+
+    @Test
+    void aPostThatNeedsALoginReturnsToThePageItCameFrom() throws Exception {
+        FilterChainProxy chain = chain(WithUser.class);
+        MockHttpSession session = new MockHttpSession(servletContext);
+
+        // signed out in another tab, then clicked Clear on the cache page
+        MockHttpServletRequest post = request("POST", "/roller-ui/admin/cacheInfo!clear.rol", "");
+        post.addHeader("Referer", "http://localhost/roller-ui/admin/cacheInfo.rol?tab=1");
+        post.setSession(session);
+        assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()));
+
+        // back to the page, without clearing the cache
+        MockHttpServletResponse right = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", session), right);
+        assertEquals("/roller-ui/admin/cacheInfo.rol?tab=1", right.getRedirectedUrl());
+
+        // only once
+        MockHttpServletResponse again = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", session), again);
+        assertEquals("/", again.getRedirectedUrl());
+    }
+
+    @Test
+    void aPostOnlyReturnsToAPageOfThisSite() throws Exception {
+        for (String referer : List.of("https://evil.example/roller-ui/menu.rol",
+                "http://localhost.evil.example/roller-ui/menu.rol",
+                "http://localhost//evil.example/roller-ui/menu.rol",
+                "http://localhost/\\evil.example/roller-ui/menu.rol",
+                "javascript:alert(1)",
+                "http://localhost/roller-ui/login.rol?error=true",
+                "not a url")) {
+            FilterChainProxy chain = chain(WithUser.class);
+            MockHttpSession session = new MockHttpSession(servletContext);
+            MockHttpServletRequest post = request("POST", "/roller-ui/authoring/entryEdit!save.rol", "");
+            post.addHeader("Referer", referer);
+            post.setSession(session);
+            assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()), referer);
+
+            MockHttpServletResponse right = new MockHttpServletResponse();
+            outcome(chain, login(chain, "bob", "secret", session), right);
+            assertEquals("/", right.getRedirectedUrl(), referer);
+        }
+    }
+
+    @Test
+    void aLaterPageThatNeedsALoginWinsOverAnEarlierPost() throws Exception {
+        FilterChainProxy chain = chain(WithUser.class);
+        MockHttpSession session = new MockHttpSession(servletContext);
+
+        MockHttpServletRequest post = request("POST", "/roller-ui/admin/cacheInfo!clear.rol", "");
+        post.addHeader("Referer", "http://localhost/roller-ui/admin/cacheInfo.rol");
+        post.setSession(session);
+        assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()));
+
+        MockHttpServletRequest page = request("GET", "/roller-ui/authoring/entries.rol", "");
+        page.setQueryString("weblog=myblog");
+        page.setSession(session);
+        assertEquals(LOGIN, outcome(chain, page, new MockHttpServletResponse()));
+
+        MockHttpServletResponse right = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", session), right);
+        assertEquals("http://localhost/roller-ui/authoring/entries.rol?weblog=myblog&continue",
+                right.getRedirectedUrl());
+    }
+
+    @Test
+    void aPostFromAFormsResultPageReturnsToTheActionsPage() throws Exception {
+        // the result of Clear is shown at cacheInfo!clear.rol, which a GET may not call
+        FilterChainProxy chain = chain(WithUser.class);
+        MockHttpSession session = new MockHttpSession(servletContext);
+        MockHttpServletRequest post = request("POST", "/roller-ui/admin/cacheInfo!clear.rol", "");
+        post.addHeader("Referer", "http://localhost/roller-ui/admin/cacheInfo!clear.rol");
+        post.setSession(session);
+        assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()));
+
+        MockHttpServletResponse right = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", session), right);
+        assertEquals("/roller-ui/admin/cacheInfo.rol", right.getRedirectedUrl());
+
+        // a page shown by a display method is still returned to
+        MockHttpSession another = new MockHttpSession(servletContext);
+        MockHttpServletRequest edit = request("POST", "/roller-ui/authoring/entryEdit!save.rol", "");
+        edit.addHeader("Referer", "http://localhost/roller-ui/authoring/entryEdit!edit.rol?weblog=myblog");
+        edit.setSession(another);
+        assertEquals(LOGIN, outcome(chain, edit, new MockHttpServletResponse()));
+        MockHttpServletResponse back = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", another), back);
+        assertEquals("/roller-ui/authoring/entryEdit!edit.rol?weblog=myblog", back.getRedirectedUrl());
+    }
+
+    @Test
+    void aPostReturnsToAPageUnderTheContextPath() throws Exception {
+        Map<String, String> cases = new LinkedHashMap<>();
+        cases.put("http://localhost/roller/roller-ui/admin/cacheInfo.rol", "/roller/roller-ui/admin/cacheInfo.rol");
+        cases.put("http://localhost/roller/roller-ui/admin/cacheInfo!clear.rol", "/roller/roller-ui/admin/cacheInfo.rol");
+        cases.put("http://localhost/rollerevil/roller-ui/menu.rol", "/roller/");
+        cases.put("http://localhost/roller/roller-ui/login.rol", "/roller/");
+        cases.put("http://localhost/roller/roller-ui/logout.rol", "/roller/");
+        for (Map.Entry<String, String> c : cases.entrySet()) {
+            FilterChainProxy chain = chain(WithUser.class);
+            MockHttpSession session = new MockHttpSession(servletContext);
+            MockHttpServletRequest post = request("POST", "/roller/roller-ui/admin/cacheInfo!clear.rol", "");
+            post.setContextPath("/roller");
+            post.setServletPath("/roller-ui/admin/cacheInfo!clear.rol");
+            post.addHeader("Referer", c.getKey());
+            post.setSession(session);
+            assertEquals("302 /roller/roller-ui/login.rol",
+                    outcome(chain, post, new MockHttpServletResponse()), c.getKey());
+
+            MockHttpServletRequest login = login(chain, "bob", "secret", session);
+            login.setContextPath("/roller");
+            login.setRequestURI("/roller/roller_j_security_check");
+            login.setServletPath("/roller_j_security_check");
+            MockHttpServletResponse right = new MockHttpServletResponse();
+            outcome(chain, login, right);
+            assertEquals(c.getValue(), right.getRedirectedUrl(), c.getKey());
+        }
+    }
+
+    @Test
+    void aBackgroundRequestDoesNotForgetThePage() throws Exception {
+        FilterChainProxy chain = chain(WithUser.class);
+        MockHttpSession session = new MockHttpSession(servletContext);
+        MockHttpServletRequest post = request("POST", "/roller-ui/admin/cacheInfo!clear.rol", "");
+        post.addHeader("Referer", "http://localhost/roller-ui/admin/cacheInfo.rol");
+        post.setSession(session);
+        assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()));
+
+        // Spring Security doesn't save an XHR, so it isn't returned to either
+        MockHttpServletRequest xhr = request("GET", "/roller-ui/authoring/commentdata", "");
+        xhr.addHeader("X-Requested-With", "XMLHttpRequest");
+        xhr.setSession(session);
+        outcome(chain, xhr, new MockHttpServletResponse());
+
+        MockHttpServletResponse right = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", session), right);
+        assertEquals("/roller-ui/admin/cacheInfo.rol", right.getRedirectedUrl());
+    }
+
+    @Test
+    void aPostReturnsToItsPageBehindAProxy() throws Exception {
+        // the proxy passes its upstream address as Host, and the server name
+        // comes from the forwarded host
+        FilterChainProxy chain = chain(WithUser.class);
+        MockHttpSession session = new MockHttpSession(servletContext);
+        MockHttpServletRequest post = new MockHttpServletRequest(servletContext, "POST",
+                "/roller-ui/admin/cacheInfo!clear.rol") {
+            @Override
+            public String getServerName() {
+                return "blog.example.com";
+            }
+
+            @Override
+            public int getServerPort() {
+                return 443;
+            }
+        };
+        post.setScheme("https");
+        post.addHeader("Host", "localhost:8080");
+        post.addHeader("Referer", "https://blog.example.com/roller-ui/admin/cacheInfo.rol");
+        post.setSession(session);
+        assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()));
+
+        MockHttpServletResponse right = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", session), right);
+        assertEquals("/roller-ui/admin/cacheInfo.rol", right.getRedirectedUrl());
+    }
+
+    @Test
+    void aPostReturnsToItsPageBehindAProxyThatPassesNoHost() throws Exception {
+        // without a proxy-aware valve, the request only knows the upstream
+        // address, so the site's absolute URL tells it the Referer is this site
+        FilterChainProxy chain = chain(WithUser.class);
+        MockHttpSession session = new MockHttpSession(servletContext);
+        MockHttpServletRequest post = request("POST", "/roller-ui/admin/cacheInfo!clear.rol", "");
+        post.addHeader("Host", "localhost:8080");
+        post.addHeader("Referer", "https://blog.example.com/roller-ui/admin/cacheInfo.rol");
+        post.setSession(session);
+
+        PropertiesManager properties = mock(PropertiesManager.class);
+        when(properties.getProperty("site.absoluteurl")).thenReturn(
+                new RuntimeConfigProperty("site.absoluteurl", "https://blog.example.com"));
+        Weblogger weblogger = mock(Weblogger.class);
+        when(weblogger.getPropertiesManager()).thenReturn(properties);
+        try (MockedStatic<WebloggerFactory> factory = mockStatic(WebloggerFactory.class)) {
+            factory.when(WebloggerFactory::isBootstrapped).thenReturn(true);
+            factory.when(WebloggerFactory::getWeblogger).thenReturn(weblogger);
+            assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()));
+        }
+
+        MockHttpServletResponse right = new MockHttpServletResponse();
+        outcome(chain, login(chain, "bob", "secret", session), right);
+        assertEquals("/roller-ui/admin/cacheInfo.rol", right.getRedirectedUrl());
+    }
+
+    @Test
+    void aLaterPostFromNoKnownPageWinsOverAnEarlierPost() throws Exception {
+        FilterChainProxy chain = chain(WithUser.class);
+        MockHttpSession session = new MockHttpSession(servletContext);
+        MockHttpServletRequest post = request("POST", "/roller-ui/admin/cacheInfo!clear.rol", "");
+        post.addHeader("Referer", "http://localhost/roller-ui/admin/cacheInfo.rol");
+        post.setSession(session);
+        assertEquals(LOGIN, outcome(chain, post, new MockHttpServletResponse()));
+
+        MockHttpServletRequest later = request("POST", "/roller-ui/authoring/entryEdit!save.rol", "");
+        later.setSession(session);
+        assertEquals(LOGIN, outcome(chain, later, new MockHttpServletResponse()));
 
         MockHttpServletResponse right = new MockHttpServletResponse();
         outcome(chain, login(chain, "bob", "secret", session), right);

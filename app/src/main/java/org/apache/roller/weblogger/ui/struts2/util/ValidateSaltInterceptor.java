@@ -58,6 +58,11 @@ public class ValidateSaltInterceptor extends AbstractInterceptor implements Stru
             "firstSave", "folderCreated", "deleteConfirm",
             "fetchDirectoryContentLight", "done", "activate");
 
+    /** Whether a GET may call the action method {@code method}. */
+    public static boolean isDisplayMethod(String method) {
+        return DISPLAY_METHODS.contains(method);
+    }
+
     @Override
     public String intercept(ActionInvocation invocation) throws Exception {
         ActionContext context = invocation.getInvocationContext();
