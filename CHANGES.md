@@ -59,6 +59,11 @@
 
 ### Bug fixes
 
+- **Category descriptions are shown as text.** The Hyde, Terminal and
+  PaperMod themes printed a category's description into its page as markup.
+  Descriptions are now escaped before templates get them, and removing HTML
+  from a description, tagline or title also removes unclosed tags whose names
+  have characters such as `_` or `:`.
 - **Signing in after a form asks you to returns you to that page.** A form
   submitted after the session ended, such as Clear on the Cache Info page,
   went to the login page and then to the front page. Signing in now returns

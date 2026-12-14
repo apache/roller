@@ -30,6 +30,17 @@ import static org.mockito.Mockito.mock;
 class WeblogCategoryWrapperTest {
 
     @Test
+    void descriptionIsGivenToTemplatesAsEscapedText() {
+        WeblogCategory category = new WeblogCategory();
+        category.setDescription("Tom & Jerry <x_ autofocus onfocus=alert(1)");
+        assertEquals("Tom &amp; Jerry",
+                WeblogCategoryWrapper.wrap(category, mock(URLStrategy.class)).getDescription());
+        category.setDescription("a < b \"quoted\"");
+        assertEquals("a &lt; b &quot;quoted&quot;",
+                WeblogCategoryWrapper.wrap(category, mock(URLStrategy.class)).getDescription());
+    }
+
+    @Test
     void imageIsGivenToTemplatesOnlyAsAnHttpUrl() {
         assertEquals("https://example.com/a.png", image("https://example.com/a.png"));
         assertEquals("http://example.com/a.png", image("http://example.com/a.png"));
