@@ -226,8 +226,10 @@ public class Utilities {
         if (!isAsciiLetter(next)) {
             return false;
         }
-        while (i < str.length() && (isAsciiLetter(str.charAt(i))
-                || Character.isDigit(str.charAt(i)) || str.charAt(i) == '-')) {
+        // a browser's tag name runs to whitespace, '/' or '>', so "<x_" and
+        // "<a:b" open tags too
+        while (i < str.length() && !Character.isWhitespace(str.charAt(i))
+                && str.charAt(i) != '/' && str.charAt(i) != '>') {
             i++;
         }
         if (i >= str.length()) {
