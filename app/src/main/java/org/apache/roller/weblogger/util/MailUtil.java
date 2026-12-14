@@ -631,7 +631,9 @@ public class MailUtil {
         
         MailProvider mailProvider = WebloggerStartup.getMailProvider();
         if (mailProvider == null) {
-            return;
+            //return;
+            throw new MessagingException(
+                    "Couldn't get mail Session, check mailProvider");
         }
         
         Session session = mailProvider.getSession();

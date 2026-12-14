@@ -19,8 +19,6 @@
 
 package org.apache.roller.weblogger.ui.struts2.admin;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.util.Collections;
 import java.util.List;
 
@@ -123,15 +121,7 @@ public class GlobalMaintenance extends UIAction {
         } catch (MessagingException me) {
 
             // As we might be on a remote server show stack trace
-            String msg = "Error sending Sysadmin Email using MailUtil.sendTextMessage(..) : ";
-
-            StringWriter sw = new StringWriter();
-            PrintWriter pw = new PrintWriter(sw);
-            pw.print(" [ ");
-            pw.print(me.getClass().getName());
-            pw.print(" ] ");
-            me.printStackTrace(pw);
-            msg += sw.toString();
+            String msg = "Error sending Sysadmin Email using MailUtil.sendTextMessage(..) : Check logs for more info.";
 
             log.error(msg);
             addActionError(msg);

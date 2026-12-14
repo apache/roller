@@ -26,14 +26,13 @@ import org.apache.roller.weblogger.business.DatabaseProvider;
 import org.apache.roller.weblogger.business.MailProvider;
 import org.apache.roller.weblogger.config.WebloggerConfig;
 
-
 /**
  * Manages Roller Weblogger startup process.
  */
 public final class WebloggerStartup {
-    
+
     private static final Log LOG = LogFactory.getLog(WebloggerStartup.class);
-    
+
     private static boolean prepared = false;
 
     private static DatabaseProvider dbProvider = null;
@@ -41,10 +40,9 @@ public final class WebloggerStartup {
 
     private static MailProvider mailProvider = null;
 
-
     // non-instantiable
-    private WebloggerStartup() {}
-
+    private WebloggerStartup() {
+    }
 
     /**
      * Is the Roller Weblogger app properly prepared to be bootstrapped?
@@ -52,8 +50,7 @@ public final class WebloggerStartup {
     public static boolean isPrepared() {
         return prepared;
     }
-    
-    
+
     /**
      * Get a reference to the currently configured DatabaseProvider.
      *
@@ -66,144 +63,150 @@ public final class WebloggerStartup {
         }
         return dbProvider;
     }
-    
-    
+
     /**
-     * Get a reference to the exception thrown while instantiating the 
-     * database provider, if any.
+     * Get a reference to the exception thrown while instantiating the database
+     * provider, if any.
      *
-     * @return StartupException Exception from db provider, or null if no exception thrown.
+     * @return StartupException Exception from db provider, or null if no exception
+     *         thrown.
      */
     public static StartupException getDatabaseProviderException() {
         return dbProviderException;
     }
-    
-    
+
     /**
      * Get a reference to the currently configured MailProvider, if available.
      *
-     * @return MailProvider The configured mail provider, or null if none configured.
+     * @return MailProvider The configured mail provider, or null if none
+     *         configured.
+     */
+    /**
+     * Get a reference to the currently configured MailProvider, if available.
+     * 
+     * @return MailProvider The configured mail provider, or null if none
+     *         configured.
      */
     public static MailProvider getMailProvider() {
+
+        if (mailProvider == null) {
+
+            // setup mail provider, if configured
+            try {
+                mailProvider = new MailProvider();
+            } catch (StartupException ex) {
+
+                LOG.warn("Failed to setup mail provider.\n" + "Reason: " + ex.getMessage() + " : "
+                        + ex.getRootCause().getMessage());
+                LOG.info("The cause of setting up mail provider error was: ", ex);
+
+            }
+
+        }
+
         return mailProvider;
     }
-    
-    
+
     /**
      * Does the app need to create the database tables?
      */
     public static boolean isDatabaseCreationRequired() {
         return getDatabaseInstaller().isCreationRequired();
     }
-    
-    
+
     /**
      * Run database creation scripts.
      */
     public static List<String> createDatabase() throws StartupException {
-        
+
         DatabaseInstaller installer = getDatabaseInstaller();
         try {
             installer.createDatabase();
-            
+
             // any time we've successfully installed a db we are prepared
             prepared = true;
-            
+
         } catch (StartupException se) {
             throw new StartupException(se.getMessage(), se.getRootCause(), installer.getMessages());
         }
-        
+
         return installer.getMessages();
     }
-    
-    
+
     /**
      * Does the app require any upgrading?
      */
     public static boolean isDatabaseUpgradeRequired() {
         return getDatabaseInstaller().isUpgradeRequired();
     }
-    
-    
+
     /**
      * Run database upgrade work, optionally including upgrade scripts.
      */
-    public static List<String> upgradeDatabase(boolean runScripts) 
-            throws StartupException {
-        
+    public static List<String> upgradeDatabase(boolean runScripts) throws StartupException {
+
         DatabaseInstaller installer = getDatabaseInstaller();
         try {
             installer.upgradeDatabase(true);
-            
+
             // any time we've successfully upgraded a db we are prepared
             prepared = true;
-            
+
         } catch (StartupException se) {
             throw new StartupException(se.getMessage(), se.getRootCause(), installer.getMessages());
         }
-        
+
         return installer.getMessages();
     }
-    
-    
+
     /**
      * Get a database installer.
      *
      * @return DatabaseInstaller A database installer.
-     * @throws IllegalStateException If the database provider has not been properly setup yet.
+     * @throws IllegalStateException If the database provider has not been properly
+     *                               setup yet.
      */
     private static DatabaseInstaller getDatabaseInstaller() {
         return new DatabaseInstaller(getDatabaseProvider(), new ClasspathDatabaseScriptProvider());
     }
-    
-    
+
     /**
      * Run the Roller Weblogger preparation sequence.
      *
-     * This sequence is what prepares the core services of the application such
-     * as setting up the database and mail providers.
+     * This sequence is what prepares the core services of the application such as
+     * setting up the database and mail providers.
      */
     public static void prepare() throws StartupException {
-        
+
         // setup database provider
         try {
             dbProvider = new DatabaseProvider();
-        } catch(StartupException ex) {
+        } catch (StartupException ex) {
             dbProviderException = ex;
             throw ex;
         }
-        
-        // setup mail provider, if configured
-        try {
-            mailProvider = new MailProvider();
-        } catch(StartupException ex) {
-            LOG.warn("Failed to setup mail provider, continuing anyways.\n"
-                    + "Reason: " + ex.getMessage());
-            LOG.info("The cause of setting up mail provider error was: ", ex);
-        }
-        
+
         // now we need to deal with database install/upgrade logic
         if ("manual".equals(WebloggerConfig.getProperty("installation.type"))) {
-            
+
             // if we are doing manual install then all that is needed is the
             // app handled database upgrade work, not the db scripts
             DatabaseInstaller dbInstaller = getDatabaseInstaller();
             if (dbInstaller.isUpgradeRequired()) {
                 dbInstaller.upgradeDatabase(false);
             }
-            
+
             prepared = true;
-            
+
         } else if ("auto".equals(WebloggerConfig.getProperty("installation.type"))) {
-            
+
             // we are in auto install mode, so see if there is any work to do
             DatabaseInstaller dbInstaller = getDatabaseInstaller();
-            if (!dbInstaller.isCreationRequired() &&
-                    !dbInstaller.isUpgradeRequired()) {
+            if (!dbInstaller.isCreationRequired() && !dbInstaller.isUpgradeRequired()) {
                 prepared = true;
             }
         }
-        
+
     }
-    
+
 }
