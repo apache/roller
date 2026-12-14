@@ -243,6 +243,7 @@
         <filter-name>MultipartSizeFilter</filter-name>
         <url-pattern>*.rol</url-pattern>
         <dispatcher>REQUEST</dispatcher>
+        <dispatcher>FORWARD</dispatcher>
     </filter-mapping>
 
     <filter-mapping>
