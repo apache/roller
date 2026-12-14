@@ -64,6 +64,12 @@
   Descriptions are now escaped before templates get them, and removing HTML
   from a description, tagline or title also removes unclosed tags whose names
   have characters such as `_` or `:`.
+- **Signing in with OIDC during initial setup needs the setup token.**
+  The setup token page could be skipped by writing the sign-in address
+  differently, and an OIDC sign-in during setup created the first account
+  without checking the token. The setup gate now checks the decoded address,
+  and the first account is created only for the browser that entered the
+  setup token.
 - **Signing in after a form asks you to returns you to that page.** A form
   submitted after the session ended, such as Clear on the Cache Info page,
   went to the login page and then to the front page. Signing in now returns

@@ -52,6 +52,39 @@ class BootstrapSecurityFilterTest {
         verifyNoInteractions(chain);
     }
 
+    /** Spring Security matches the decoded path, so an encoded letter must not get past the gate. */
+    @Test
+    void anEncodedLetterInTheSignInPathIsGatedToo() throws Exception {
+        for (String[] path : new String[][] {
+                {"/oauth2/authoriz%61tion/keycloak", "/oauth2/authorization/keycloak"},
+                {"/login/oauth2/c%6Fde/keycloak", "/login/oauth2/code/keycloak"},
+                {"/roller-ui/regist%65r.rol", "/roller-ui/register.rol"}}) {
+            HttpServletRequest request = request(path[0]);
+            when(request.getServletPath()).thenReturn(path[1]);
+            HttpServletResponse response = mock(HttpServletResponse.class);
+            filter.doFilter(request, response, chain);
+            verify(response).sendRedirect("/roller/roller-ui/bootstrap-token.rol");
+        }
+        verifyNoInteractions(chain);
+    }
+
+    @Test
+    void theRequestIsCurrentWhileTheChainRuns() throws Exception {
+        HttpServletRequest request = request("/roller-ui/menu.rol");
+        doAnswer(i -> {
+            BootstrapSecurity.isValidForCurrentRequest();
+            verify(request, atLeastOnce()).getSession(false);
+            return null;
+        }).when(chain).doFilter(request, response);
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(request, response);
+        clearInvocations(request);
+        BootstrapSecurity.isValidForCurrentRequest();
+        verify(request, never()).getSession(false);
+    }
+
     @Test
     void oidcSignInPassesOnceSetupCompletes() throws Exception {
         setCompleted(true);
