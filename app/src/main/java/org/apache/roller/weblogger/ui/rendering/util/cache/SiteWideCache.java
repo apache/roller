@@ -210,12 +210,12 @@ public final class SiteWideCache implements CacheHandler {
             // a custom page can also name an entry, and must not share the
             // entry's own key
             if(pageRequest.getWeblogPageName() != null) {
-                key.append("/page/").append(pageRequest.getWeblogPageName());
+                key.append("/page/").append(encode(pageRequest.getWeblogPageName()));
             }
         } else {
             
             if(pageRequest.getWeblogPageName() != null) {
-                key.append("/page/").append(pageRequest.getWeblogPageName());
+                key.append("/page/").append(encode(pageRequest.getWeblogPageName()));
             }
             
             if(pageRequest.getWeblogDate() != null) {
@@ -428,11 +428,20 @@ public final class SiteWideCache implements CacheHandler {
         
         for (Map.Entry<String, String[]> entry : map.entrySet()) {
             if(entry.getValue() != null) {
-                string.append(',').append(entry.getKey()).append('=').append(entry.getValue()[0]);
+                string.append(',').append(encode(entry.getKey()))
+                        .append('=').append(encode(entry.getValue()[0]));
             }
         }
         
         return Utilities.toBase64(string.toString().substring(1).getBytes(StandardCharsets.UTF_8));
     }
-    
+
+    /**
+     * URL-encode a request-supplied part of a cache key, so that it cannot
+     * contain the "/" that separates key parts or the "," and "=" that
+     * separate query parameters.
+     */
+    private static String encode(String part) {
+        return part == null ? "" : URLEncoder.encode(part, StandardCharsets.UTF_8);
+    }
 }
