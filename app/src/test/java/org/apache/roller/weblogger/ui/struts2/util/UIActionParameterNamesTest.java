@@ -112,7 +112,8 @@ class UIActionParameterNamesTest {
             "bean.category.name", "bean['id']", "bean[0]", "bean.ids[0]",
             "bean.list[0].name", "bean['tags'].size", "folder.parent.name",
             "entry.title", "pingTarget.pingUrl", "group.planet.title",
-            "method:save", "action:foo"
+            "method:save", "action:foo",
+            "actionErrors", "actionMessages", "fieldErrors", "ActionErrors"
         }) {
             assertFalse(params.accepts(name), name);
         }
