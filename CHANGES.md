@@ -555,7 +555,9 @@
 - Third-party libraries are updated to their latest patch and minor releases,
   among them Struts 7.5.1, Spring 7.1.0 and Spring Security 7.2.0. OGNL is
   pinned to 3.4.18, which includes the fix for CVE-2026-113730, and
-  jackson-databind is 2.23.1, which fixes CVE-2026-142546.
+  jackson-databind is 2.23.1, which fixes CVE-2026-142546. ROME, which
+  Planet uses to parse other sites' feeds, is 2.1.2, which fixes two
+  denial-of-service issues with malformed feeds.
 - **The WAR no longer includes jcl-over-slf4j.** Roller logs through
   commons-logging 1.4, which sends everything straight to Log4j. A deployment
   that added its own commons-logging bridge should remove it.
