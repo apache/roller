@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FilterOrderTest {
 
@@ -41,6 +42,21 @@ class FilterOrderTest {
         // itself, so the filter that releases the persistence session has to
         // run around it
         assertEquals("PersistenceSessionFilter", order.get(0), order.toString());
+    }
+
+    @Test
+    void multipartSizeFilterCoversEveryStrutsPatternFirst() throws Exception {
+        String webXml = new String(Files.readAllBytes(Paths.get("src/main/webapp/WEB-INF/web.xml")),
+                StandardCharsets.UTF_8);
+        List<String> order = filterMappingOrder(webXml);
+        // struts2 parses multipart bodies, so the filter that refuses them
+        // from anonymous callers has to run first, on every struts2 pattern
+        assertTrue(order.indexOf("MultipartSizeFilter") >= 0, order.toString());
+        assertTrue(order.indexOf("MultipartSizeFilter") < order.indexOf("struts2"), order.toString());
+        List<String> multipart = urlPatterns(webXml, "MultipartSizeFilter");
+        for (String pattern : urlPatterns(webXml, "struts2")) {
+            assertTrue(multipart.contains(pattern), pattern + " not in " + multipart);
+        }
     }
 
     @Test
@@ -67,5 +83,21 @@ class FilterOrderTest {
             order.add(mapping.group(1).trim());
         }
         return order;
+    }
+
+    // the url patterns of every uncommented mapping of the named filter
+    private static List<String> urlPatterns(String webXml, String filterName) {
+        String uncommented = webXml.replaceAll("(?s)<!--.*?-->", "");
+        Matcher mapping = Pattern.compile("(?s)<filter-mapping>\\s*<filter-name>\\s*"
+                + Pattern.quote(filterName) + "\\s*</filter-name>(.*?)</filter-mapping>")
+                .matcher(uncommented);
+        List<String> patterns = new ArrayList<>();
+        while (mapping.find()) {
+            Matcher pattern = Pattern.compile("<url-pattern>([^<]+)</url-pattern>").matcher(mapping.group(1));
+            while (pattern.find()) {
+                patterns.add(pattern.group(1).trim());
+            }
+        }
+        return patterns;
     }
 }
