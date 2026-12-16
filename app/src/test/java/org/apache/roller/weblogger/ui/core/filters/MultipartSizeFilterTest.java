@@ -26,8 +26,15 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -44,6 +51,22 @@ import static org.mockito.Mockito.when;
 class MultipartSizeFilterTest {
 
     private static final long MIB = 1024L * 1024L;
+
+    private static final Authentication LOGGED_IN = new UsernamePasswordAuthenticationToken(
+            "someuser", "pw", AuthorityUtils.createAuthorityList("ROLE_USER"));
+    private static final Authentication ANONYMOUS = new AnonymousAuthenticationToken(
+            "key", "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
+
+    @BeforeEach
+    void logIn() {
+        // the size tests exercise an accepted (authenticated) request
+        SecurityContextHolder.getContext().setAuthentication(LOGGED_IN);
+    }
+
+    @AfterEach
+    void clearContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void limitFollowsTheUploadSetting() {
@@ -100,6 +123,8 @@ class MultipartSizeFilterTest {
 
     @Test
     void otherRequestsPassUntouched() throws Exception {
+        // a non-multipart request is never gated, even from an anonymous caller
+        SecurityContextHolder.clearContext();
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getContentType()).thenReturn("application/x-www-form-urlencoded");
         when(request.getContentLengthLong()).thenReturn(100 * MIB);
@@ -109,6 +134,49 @@ class MultipartSizeFilterTest {
         filter(request, response, chain, "2.00");
 
         verify(chain).doFilter(request, response);
+        verify(response, never()).sendError(HttpServletResponse.SC_FORBIDDEN);
+    }
+
+    @Test
+    void refusesAnAnonymousMultipartRequest() throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(ANONYMOUS);
+        HttpServletRequest request = multipart(100);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+
+        filter(request, response, chain, "2.00");
+
+        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN);
+        verify(request, never()).getInputStream();
+        verifyNoInteractions(chain);
+    }
+
+    @Test
+    void refusesAMultipartRequestWithNoAuthentication() throws Exception {
+        SecurityContextHolder.clearContext();
+        HttpServletRequest request = multipart(100);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+
+        filter(request, response, chain, "2.00");
+
+        verify(response).sendError(HttpServletResponse.SC_FORBIDDEN);
+        verify(request, never()).getInputStream();
+        verifyNoInteractions(chain);
+    }
+
+    @Test
+    void allowsAMultipartRequestFromALoggedInUser() throws Exception {
+        // logIn() put an authenticated user in the context
+        HttpServletRequest request = multipart(40 * MIB);
+        when(request.getInputStream()).thenReturn(stream(new byte[16]));
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+
+        filter(request, response, chain, "10");
+
+        verify(chain).doFilter(any(), eq(response));
+        verify(response, never()).sendError(HttpServletResponse.SC_FORBIDDEN);
     }
 
     private static long limit(String megabytes) {
