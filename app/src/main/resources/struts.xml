@@ -285,7 +285,7 @@
         <action name="globalMaintenance!*"
                 class="org.apache.roller.weblogger.ui.struts2.admin.GlobalMaintenance">
             <result name="success" type="tiles">.GlobalMaintenance</result>
-            <allowed-methods>indexAll,checkEmailService,adHockJob</allowed-methods>
+            <allowed-methods>execute,indexAll,checkEmailService</allowed-methods>
         </action>
         
         <action name="planetConfig"

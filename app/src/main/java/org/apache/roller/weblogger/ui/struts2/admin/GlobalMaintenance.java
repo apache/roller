@@ -24,7 +24,6 @@ import java.util.List;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.apache.roller.weblogger.WebloggerException;
 import org.apache.roller.weblogger.business.WebloggerFactory;
 import org.apache.roller.weblogger.business.search.IndexManager;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
@@ -34,6 +33,7 @@ import org.apache.roller.weblogger.util.MailUtil;
 
 import io.micrometer.common.util.StringUtils;
 import jakarta.mail.MessagingException;
+import jakarta.mail.SendFailedException;
 
 /**
  * Allows Administrator to perform global maintenance operations
@@ -109,59 +109,40 @@ public class GlobalMaintenance extends UIAction {
 
                 MailUtil.sendTextMessage(from, new String[] { to }, null /* cc */, null/* bcc */, subject, content);
 
-                addActionMessage("Success sending Sysadmin Email using MailUtil.sendTextMessage(..)");
+                addActionMessage(
+                        "Success sending email to Site Administrator's email address using MailUtil.sendTextMessage(..)");
 
             } else {
 
-                String msg = "ERROR: Problem sending sysadmin email. Recipients, to: " + to + " from : " + from;
+                String msg = "ERROR: Problem sending email to Site Administrator's email address. Recipients, to : "
+                        + to + " from : " + from + ".";
                 log.error(msg);
                 addActionError(msg);
             }
 
         } catch (MessagingException me) {
 
-            // As we might be on a remote server show stack trace
-            String msg = "Error sending Sysadmin Email using MailUtil.sendTextMessage(..) : Check logs for more info.";
+            StringBuilder meMsg = new StringBuilder();
+            meMsg.append(me.getMessage());
 
-            log.error(msg);
+            if (me instanceof SendFailedException) {
+                meMsg.append(" : ").append(me.getNextException().getCause().getMessage());
+            }
+
+            // As we might be on a remote server show stack trace
+            String msg = "ERROR: Problem sending email to Site Administrator's email address using MailUtil.sendTextMessage(..)";
+
+            log.error(msg + " : " + meMsg);
             addActionError(msg);
+            addActionError(meMsg.toString());
 
         }
 
         if (hasActionErrors()) {
-            addActionError("Problem connecting to email provider, email service not available.");
+            addActionError("Problem connecting to email provider, email service not available. Check logs for more info.");
         }
 
         return SUCCESS;
     }
 
-    /**
-     * Ad hock job.
-     * 
-     * @return the string
-     * @throws WebloggerException
-     */
-    public String adHockJob() throws WebloggerException {
-
-        try {
-
-            // Use this to fix any data changes that would be difficult to do via sql.
-
-            addMessage("maintenance.global.completednormally");
-
-        } catch (Exception e) {
-            log.error("Error running adhock job", e);
-            addError("error.unexpected");
-
-        } finally {
-
-            // Flush for operation
-            WebloggerFactory.getWeblogger().flush();
-        }
-
-        // noop
-        addMessage("maintenance.message.adhock");
-
-        return SUCCESS;
-    }
 }

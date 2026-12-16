@@ -19,26 +19,9 @@
 <%@ include file="/WEB-INF/jsps/taglibs-struts2.jsp" %>
 
 <p class="subtitle"><s:text name="maintenance.global.subtitle" /></p>
-<script type="text/javascript">
-function confirmGlobalTask(action) {
-    $('#messageDialog').dialog({
-        width: 500,
-        modal: true,
-        buttons: [{ text: 'No', click: function () { $(this).dialog('close'); } },
-                { text: 'Yes', click: function () { $(this).dialog('close'); $("#globalMaintenance").attr("action", "<s:url action='"+action+"' />").trigger('submit'); } }]
-    });
-    return false;
-}
-</script>
-
-<%-- popup dialog box --%>
-<div id="messageDialog" title="Message" style="display:none;">
-    <div id="message"><p><s:text name="maintenance.global.confirm"/></p></div>
-</div>
 
 <s:form action="globalMaintenance" theme="bootstrap" cssClass="form-horizontal">
         <s:hidden name="salt" />
-        <s:set var="run" value="getText('maintenance.button.run')" />
         <s:set var="now" value="getText('maintenance.button.now')" />
         <table class="table table-bordered">
             <tr>
@@ -47,23 +30,17 @@ function confirmGlobalTask(action) {
             <tr>
                 <td>
                     <%-- Check email. --%>
-                    <s:text name="maintenance.prompt.checkEmailService" />&nbsp;:&nbsp;<s:submit value="%{#now}" action="globalMaintenance!checkEmailService" />
+                    <s:text name="maintenance.prompt.checkEmailService" />&nbsp;:<s:submit value="%{#now}" action="globalMaintenance!checkEmailService" />
                 </td>
             </tr>
             <s:if test="getBooleanProp('search.enabled')">
                 <tr>
                     <td>
                         <%-- Rebuild All Search Indexes   --%>
-                        <s:text name="maintenance.prompt.indexall" />&nbsp;:&nbsp;<s:submit value="%{#now}" action="globalMaintenance!indexAll" />
+                        <s:text name="maintenance.prompt.indexall" />&nbsp;:<s:submit value="%{#now}" action="globalMaintenance!indexAll" />
                     </td>
                 </tr>
             </s:if>
-            <tr>
-                <td>
-                     <%-- Ad Hock Job --%>
-                     <s:text name="maintenance.prompt.adhock" />&nbsp;:&nbsp;<s:submit value="%{#now}" onclick="confirmGlobalTask('globalMaintenance!adHockJob');return false;" />
-                </td>
-            </tr>
         </table>
         <br>
 </s:form>
