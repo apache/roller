@@ -180,7 +180,7 @@ public final class WebloggerStartup {
             StringBuilder msg = new StringBuilder("Failed to setup mail provider, continuing anyways.\nReason: ");
             msg.append(ex.getMessage());
             if (ex.getRootCause() != null) {
-                msg.append(ex.getRootCause().getMessage());
+                msg.append(" : ").append(ex.getRootCause().getMessage());
             }
             LOG.warn(msg);
             LOG.info("The cause of setting up mail provider error was: ", ex);

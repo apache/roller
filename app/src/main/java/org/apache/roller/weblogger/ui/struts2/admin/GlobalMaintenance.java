@@ -114,10 +114,9 @@ public class GlobalMaintenance extends UIAction {
 
             } else {
 
-                String msg = "ERROR: Problem sending email to Site Administrator's email address. Recipients, to : "
-                        + to + " from : " + from + ".";
+                String msg = "Please check Site Administrator's email address. Cannot run test.";
                 log.error(msg);
-                addActionError(msg);
+                addActionMessage(msg);
             }
 
         } catch (MessagingException me) {
