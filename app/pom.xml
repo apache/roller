@@ -56,7 +56,7 @@ limitations under the License.
         <rome.version>2.1.2</rome.version> <!-- ROME core; used for feeds/planet (AtomPub no longer uses Propono) -->
         <slf4j.version>2.0.20</slf4j.version>
         <spring.version>7.1.0</spring.version>
-        <spring.security.version>7.2.0</spring.security.version>
+        <spring.security.version>7.2.1</spring.security.version>
         <struts.version>7.5.1</struts.version>
         <struts-bootstrap.version>6.2.1</struts-bootstrap.version>
         <bootstrap.version>5.3.8</bootstrap.version>
