@@ -37,10 +37,21 @@ import org.apache.commons.logging.LogFactory;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
 import org.apache.roller.weblogger.ui.struts2.editor.MediaFileAdd;
 import org.apache.roller.weblogger.util.I18nMessages;
+import org.springframework.security.authentication.AuthenticationTrustResolver;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
- * Limits the size of multipart requests to the Roller UI, ahead of the Struts
- * filter that parses them. The limit follows the site's
+ * Limits multipart requests to the Roller UI, ahead of the Struts filter that
+ * parses them.
+ *
+ * <p>Every Roller form that uploads a file requires a logged-in user, so a
+ * multipart request is accepted only from an authenticated (non-anonymous)
+ * user. This filter runs after Spring Security in the chain, so the user is
+ * already resolved here; anything else is refused before the body is parsed.
+ *
+ * <p>For an accepted request the size follows the site's
  * <code>uploads.file.maxsize</code> setting, so raising it in Site Settings
  * also raises this limit: room for as many files of that size as one media
  * upload may contain (<code>uploads.maxFilesPerRequest</code>) plus 1 MiB for
@@ -52,6 +63,10 @@ public class MultipartSizeFilter implements Filter {
     private static final long MIB = 1024L * 1024L;
     private static final long FORM_BYTES = MIB;
     private static final double DEFAULT_FILE_MEGABYTES = 2.0;
+    private static final String LIMITED = MultipartSizeFilter.class.getName() + ".LIMITED";
+
+    private static final AuthenticationTrustResolver TRUST_RESOLVER =
+            new AuthenticationTrustResolverImpl();
 
     @Override
     public void init(FilterConfig filterConfig) {
@@ -62,11 +77,27 @@ public class MultipartSizeFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response,
                          FilterChain chain) throws IOException, ServletException {
 
+        // on a FORWARD the body was already limited, and struts2 has to see
+        // its own wrapper again or it parses the spent body a second time
+        if (request.getAttribute(LIMITED) != null) {
+            chain.doFilter(request, response);
+            return;
+        }
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         String contentType = httpRequest.getContentType();
         if (contentType == null
                 || !contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
             chain.doFilter(request, response);
+            return;
+        }
+
+        // No Roller upload form is reachable without logging in, so a multipart
+        // request from an anonymous caller is never legitimate. Refuse it before
+        // the body is parsed.
+        if (!isAuthenticated()) {
+            LOG.warn("Refusing a multipart request from an unauthenticated caller to "
+                    + httpRequest.getRequestURI());
+            ((HttpServletResponse) response).sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
 
@@ -83,6 +114,7 @@ public class MultipartSizeFilter implements Filter {
             return;
         }
 
+        request.setAttribute(LIMITED, Boolean.TRUE);
         // the declared length may be absent, so count what is actually read
         ServletInputStream input = new LimitedInputStream(httpRequest.getInputStream(), limit);
         chain.doFilter(new HttpServletRequestWrapper(httpRequest) {
@@ -91,6 +123,12 @@ public class MultipartSizeFilter implements Filter {
                 return input;
             }
         }, response);
+    }
+
+    /** @return true when the request carries an authenticated, non-anonymous user */
+    private static boolean isAuthenticated() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.isAuthenticated() && !TRUST_RESOLVER.isAnonymous(auth);
     }
 
     /** @return the largest multipart request the current upload setting allows */
