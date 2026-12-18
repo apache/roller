@@ -62,7 +62,7 @@ class FilterOrderTest {
         // struts2 parses multipart bodies, so the filter that limits them has
         // to run first, on every URL pattern and dispatcher struts2 handles
         assertTrue(order.indexOf("MultipartSizeFilter") >= 0, order.toString());
-        assertTrue(order.indexOf("MultipartSizeFilter") < order.indexOf("struts2"), order.toString());
+        assertTrue(order.lastIndexOf("MultipartSizeFilter") < order.indexOf("struts2"), order.toString());
         List<String> multipart = mappings(uncommented, "MultipartSizeFilter");
         for (String struts : mappings(uncommented, "struts2")) {
             assertTrue(multipart.contains(struts), struts + " not in " + multipart);
