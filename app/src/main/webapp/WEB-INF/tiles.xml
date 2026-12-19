@@ -179,6 +179,11 @@
         <put-attribute name="content" value="/WEB-INF/jsps/admin/GlobalConfig.jsp" />
     </definition>
     
+    <!-- Global Maintenance, check email etc -->
+    <definition name=".GlobalMaintenance" extends=".tiles-tabbedpage">
+        <put-attribute name="content" value="/WEB-INF/jsps/admin/GlobalMaintenance.jsp" />
+    </definition>
+    
     <definition name=".UserAdmin" extends=".tiles-tabbedpage" >
         <put-attribute name="content" value="/WEB-INF/jsps/admin/UserAdmin.jsp" />
     </definition>

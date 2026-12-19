@@ -46,6 +46,11 @@ See comments in editor-menu.xml for info about attributes.
         <!-- globalPerms="admin" -->
         <menu-item action="cacheInfo"
                    name="tabbedmenu.admin.cacheInfo" />
+        
+        <!-- Submit Jobs etc -->
+        <menu-item action="globalMaintenance"
+                   name="tabbedmenu.admin.globalMaintenance"
+                   globalPerms="admin" />
     </menu>
     
     <!--  if we already have checked globalPerms="admin" we should -->

@@ -224,9 +224,12 @@ public class MailUtil {
      */
     public static void sendUserActivationEmail(User user)
             throws WebloggerException {
-        
-        Session mailSession = WebloggerStartup.getMailProvider() != null
-                ? WebloggerStartup.getMailProvider().getSession() : null;
+
+        Session mailSession = null;
+        if(MailUtil.isMailConfigured()) {
+            mailSession = WebloggerStartup.getMailProvider() != null ? WebloggerStartup.getMailProvider().getSession()
+                    : null;
+        }
 
         if(mailSession == null) {
             throw new WebloggerException("ERROR: Notification email(s) not sent, "
@@ -631,7 +634,8 @@ public class MailUtil {
         
         MailProvider mailProvider = WebloggerStartup.getMailProvider();
         if (mailProvider == null) {
-            return;
+            throw new MessagingException(
+                    "Couldn't get mail Session, check mailProvider");
         }
         
         Session session = mailProvider.getSession();
