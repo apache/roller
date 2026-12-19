@@ -282,7 +282,7 @@
         </action>
         
         <!-- Global maintenance -->
-        <action name="globalMaintenance!*"
+        <action name="globalMaintenance"
                 class="org.apache.roller.weblogger.ui.struts2.admin.GlobalMaintenance">
             <result name="success" type="tiles">.GlobalMaintenance</result>
             <allowed-methods>execute,indexAll,checkEmailService</allowed-methods>

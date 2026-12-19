@@ -364,7 +364,7 @@ public class Register extends UIAction {
 	}
 
 	private void sendActivationMailIfNeeded(User ud, boolean activationEnabled) {
-		if (MailUtil.isMailConfigured() && activationEnabled && ud.getActivationCode() != null) {
+		if (activationEnabled && ud.getActivationCode() != null) {
 		    try {
 		        // send activation mail to the user
 		        MailUtil.sendUserActivationEmail(ud);
