@@ -82,7 +82,7 @@ Use the portal-generated advisory and review its fields before sending:
 - Description: [impact and prerequisites sufficient for operator assessment]
 - Recommended action: [available fixed release and official download link]
 - Credit: [approved wording]
-- References: [public advisory and other appropriate public links]
+- References: https://roller.apache.org/security.html and other appropriate public links
 
 Do not include private correspondence, internal record links, or reproduction
 steps by default. Coordinate recipients and timing with the ASF process.
@@ -99,7 +99,7 @@ Apache Roller [version] was released on [date], and the advisories for the
 reports you sent us are now public:
 
 [CVE identifier]: [public title]
-  [public advisory link]
+  https://roller.apache.org/security.html
 
 [For duplicates: Your reports that duplicated earlier findings are credited on
 these advisories as well: ...]

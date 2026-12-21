@@ -277,6 +277,7 @@ def git_range_summary(repo_dir: str, rev_range: str, *, max_chars: int = 20000) 
 
 
 _LISTS_THREAD = re.compile(r"^https://lists\.apache\.org/thread/([A-Za-z0-9]+)")
+_SECURITY_PAGE = re.compile(r"^https://roller\.apache\.org/security\.html(?:#.*)?$")
 
 
 def _http_status(url: str, headers: dict[str, str]) -> tuple[int | None, str, bytes]:
@@ -293,12 +294,14 @@ def _http_status(url: str, headers: dict[str, str]) -> tuple[int | None, str, by
 def verify_archive_urls(
     urls: list[str],
     *,
+    cve_id: str = "",
     dry_run: bool = False,
 ) -> tuple[bool, str]:
-    """Verify that each advisory is really in its list archive.
+    """Verify that each advisory is really published.
 
     ``lists.apache.org/thread/<id>`` pages return 200 for any id, so those are
     checked through the archive API, which answers 404 for an unknown thread.
+    The Roller security page always exists, so it must also list ``cve_id``.
     Other URLs must answer 200.
     """
     cleaned = [u.strip() for u in urls if u.strip()]
@@ -336,7 +339,15 @@ def verify_archive_urls(
             lines.append(f"FAIL (thread not in archive, {detail}{' ' + err if err else ''}): {url}")
             continue
 
-        status, err, _ = _http_status(url, headers)
+        status, err, body = _http_status(url.partition("#")[0], headers)
+        if status == 200 and _SECURITY_PAGE.match(url):
+            page = body.decode("utf-8", errors="replace")
+            if cve_id and re.search(rf"{re.escape(cve_id)}(?!\d)", page):
+                lines.append(f"ok (lists {cve_id}): {url}")
+            else:
+                all_ok = False
+                lines.append(f"FAIL (page does not list {cve_id or 'a CVE: no ID given'}): {url}")
+            continue
         if status == 200:
             lines.append(f"ok (200): {url}")
         else:

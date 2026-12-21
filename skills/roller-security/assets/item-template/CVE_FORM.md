@@ -62,6 +62,7 @@ Exact public text to paste.
 | URL | Tag(s) |
 |---|---|
 | https://… | `patch` |
+| https://roller.apache.org/security.html | `vendor-advisory` (add at disclosure, once the page lists this CVE) |
 
 ## Rating Metric
 

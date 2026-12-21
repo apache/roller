@@ -113,8 +113,10 @@ an answer is incomplete, and a failed check returns to the gate before it:
    commit as `fix_commit` and verify it is an ancestor of the release tag.
 6. **Release & disclosure:** Hand off sanitized `PublicBrief`s
    (`export-briefs`) to the release work in the companion `roller-release`
-   skill. Once the fixed release is live,
-   advance the CVE portal record, verify delivery in every list archive, notify
+   skill. Once the fixed release is live, publish the CVE on the
+   [Roller security page](https://roller.apache.org/security.html), use that URL as
+   the record's `vendor-advisory`, and set READY without waiting for the emails.
+   Then send the advisories, verify delivery in every list archive, notify
    reporters separately with their advisory links, and close the case. Never
    rewrite pushed Git commits to add CVE IDs.
 

@@ -101,7 +101,7 @@ For a manual announcement, send from your `@apache.org` address; announce@apache
 other senders without warning. Confirm delivery in the announce@ archive for either workflow.
 
 When a release carries undisclosed security fixes, keep the announcement, release
-notes, blog posts and website neutral until the advisories are sent: describe
+notes, blog posts and website neutral until the CVEs are published on the security page: describe
 behaviour changes and upgrade guidance without characterizing the fixes.
 Instructions given to anyone writing that text must not reveal what is being
 withheld.

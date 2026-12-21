@@ -53,9 +53,9 @@ uv run roller-security resume 2026-01-demo-validation \
 uv run roller-security resume 2026-01-demo-validation \
   --json '{"release_tag": "roller-7.0.0"}'
 
-# 7. Gate 6 — Record public disclosure & archive URLs (verifies archives & closes case)
+# 7. Gate 6 — Record public disclosure (checks that the security page lists the CVE, verifies archives & closes case)
 uv run roller-security resume 2026-01-demo-validation \
-  --json '{"announcement_url": "https://lists.apache.org/thread/announce", "advisory_archive_urls": ["https://lists.apache.org/thread/advisory"], "closed": true}'
+  --json '{"announcement_url": "https://roller.apache.org/security.html", "advisory_archive_urls": ["https://lists.apache.org/thread/advisory"], "closed": true}'
 ```
 
 ## Privacy-First Local LLM Mode (Ollama)
