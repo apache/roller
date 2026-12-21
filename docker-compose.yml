@@ -41,7 +41,7 @@ services:
          - POSTGRES_PASSWORD=tiger
 
    keycloak:
-      image: "quay.io/keycloak/keycloak:26.8.2"
+      image: "quay.io/keycloak/keycloak:26.8.4"
       command: "start-dev --import-realm"
       volumes:
          - ./docker/realm-config:/opt/keycloak/data/import
