@@ -374,11 +374,13 @@ public class CommentServlet extends HttpServlet {
                     mgr.saveComment(comment);
                     WebloggerFactory.getWeblogger().flush();
 
-                    // Send email notifications only to subscribers if comment
-                    // is 100% valid
-                    boolean notifySubscribers = (validationScore == RollerConstants.PERCENT_100);
-                    MailUtil.sendEmailNotification(comment, messages,
-                            messageUtils, notifySubscribers);
+                    if(MailUtil.isMailConfigured()) {
+                        // Send email notifications only to subscribers if comment
+                        // is 100% valid
+                        boolean notifySubscribers = (validationScore == RollerConstants.PERCENT_100);
+                        MailUtil.sendEmailNotification(comment, messages,
+                                messageUtils, notifySubscribers);
+                    }
 
                     // only re-index/invalidate the cache if comment isn't
                     // moderated
