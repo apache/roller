@@ -127,7 +127,9 @@ public class GlobalMaintenance extends UIAction {
 
             StringBuilder meMsg = new StringBuilder();
             meMsg.append(me.getMessage());
-            meMsg.append(" : ").append(ExceptionUtils.getRootCause(me).getMessage());
+            if (me.getNextException() != null) {
+                meMsg.append(" : ").append(ExceptionUtils.getRootCause(me).getMessage());
+            }
 
             // As we might be on a remote server show stack trace
             String msg = "ERROR: Problem sending email to Site Administrator's email address using MailUtil.sendTextMessage(..).";
