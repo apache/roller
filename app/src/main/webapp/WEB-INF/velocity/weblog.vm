@@ -353,7 +353,7 @@ Show comments form for weblog entry.
 #if( $entry.commentsStillAllowed )
 
     #if( $cform.error )
-        <span class="error">$cform.message</span>
+        <span class="error" role="alert">$cform.message</span>
     #elseif( !$utils.isEmpty($cform.message) )
         <span class="status">$cform.message</span>
     #end
@@ -368,7 +368,7 @@ Show comments form for weblog entry.
             </li>
 
             <li><label class="desc">$text.get( "macro.weblog.email" )</label>
-                <input type="text" name="email" class="text large" value="$cform.email" size="50" maxlength="255" />
+                <input type="email" name="email" class="text large" value="$cform.email" size="50" maxlength="255" required />
             </li>
 
             <li><label class="desc">$text.get( "macro.weblog.url" )</label>

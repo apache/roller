@@ -40,7 +40,7 @@ public class MathCommentAuthenticator implements CommentAuthenticator {
     @Override
     public String getHtml(HttpServletRequest request) {
 
-        int answer = 0;
+        String answer = "";
 
         HttpSession session = request.getSession(true);
         if (session.getAttribute("mathAnswer") == null) {
@@ -55,7 +55,7 @@ public class MathCommentAuthenticator implements CommentAuthenticator {
             // preserve user's answer
             String answerString = request.getParameter("answer");
             try {
-                answer = Integer.parseInt(answerString);
+                answer = String.valueOf(Integer.parseInt(answerString));
             } catch (NumberFormatException intentionallyIgnored) {}
         }
 
@@ -74,7 +74,7 @@ public class MathCommentAuthenticator implements CommentAuthenticator {
         sb.append(" + ");
         sb.append(value2o);
         sb.append(" = ");
-        sb.append("<input name=\"answer\" value=\"");
+        sb.append("<input name=\"answer\" inputmode=\"numeric\" required value=\"");
         sb.append(answer);
         sb.append("\" /></p>");
 
