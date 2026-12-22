@@ -130,6 +130,16 @@ def test_security_page_must_list_the_cve(monkeypatch):
     assert not tools.verify_archive_urls([page])[0]
 
 
+def test_security_page_without_extension_must_list_the_cve(monkeypatch):
+    page = "https://roller.apache.org/security"
+    monkeypatch.setattr(
+        tools, "_http_status", lambda url, headers: (200, "", b"<td>CVE-2026-12345</td>")
+    )
+    assert tools.verify_archive_urls([page], cve_id="CVE-2026-12345")[0]
+    ok, log = tools.verify_archive_urls([page], cve_id="CVE-2099-0001")
+    assert not ok and "does not list CVE-2099-0001" in log
+    assert not tools.verify_archive_urls([page])[0]
+
 def test_maven_command_is_reactor_safe():
     ok, log = tools.run_maven_tests(".", ["FooTest"], branch="b", dry_run=True)
     assert ok

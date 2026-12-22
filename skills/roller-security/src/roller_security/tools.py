@@ -277,7 +277,7 @@ def git_range_summary(repo_dir: str, rev_range: str, *, max_chars: int = 20000) 
 
 
 _LISTS_THREAD = re.compile(r"^https://lists\.apache\.org/thread/([A-Za-z0-9]+)")
-_SECURITY_PAGE = re.compile(r"^https://roller\.apache\.org/security\.html(?:#.*)?$")
+_SECURITY_PAGE = re.compile(r"^https://roller\.apache\.org/security(?:\.html)?(?:#.*)?$")
 
 
 def _http_status(url: str, headers: dict[str, str]) -> tuple[int | None, str, bytes]:
