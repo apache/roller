@@ -289,12 +289,9 @@ public class CommentServlet extends HttpServlet {
                     new Object[] {MAX_FIELD_LENGTH});
 
             // Must have an email and also must be valid
-        } else if (StringUtils.isEmpty(commentRequest.getEmail())
-                || StringUtils.isNotEmpty(commentRequest.getEmail())
-                && !Utilities.isValidEmailAddress(commentRequest.getEmail())) {
-            error = messageUtils
-                    .getString("error.commentPostFailedEmailAddress");
-            log.debug("Email Adddress is invalid : "
+        } else if (emailErrorKey(commentRequest.getEmail()) != null) {
+            error = messageUtils.getString(emailErrorKey(commentRequest.getEmail()));
+            log.debug("Email address is missing or invalid : "
                     + commentRequest.getEmail());
             // if there is an URL it must be valid
         } else if (StringUtils.isNotEmpty(submittedCommentUrl)
@@ -431,6 +428,20 @@ public class CommentServlet extends HttpServlet {
      * Whether comment content is longer than comment.maxLength characters.
      * Such comments are refused before they are previewed or checked.
      */
+    /**
+     * Returns the message key for a missing or invalid commenter e-mail
+     * address, or null when the address is acceptable.
+     */
+    static String emailErrorKey(String email) {
+        if (StringUtils.isBlank(email)) {
+            return "error.commentPostFailedEmailRequired";
+        }
+        if (!Utilities.isValidEmailAddress(email)) {
+            return "error.commentPostFailedEmailAddress";
+        }
+        return null;
+    }
+
     static boolean isTooLong(String content, int maxLength) {
         return content != null && content.length() > maxLength;
     }

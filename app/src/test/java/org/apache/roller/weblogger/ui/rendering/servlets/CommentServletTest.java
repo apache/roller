@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CommentServletTest {
@@ -58,6 +59,19 @@ class CommentServletTest {
         comment.setEmail(email);
         comment.setUrl(url);
         return comment;
+    }
+
+    @Test
+    void missingEmailIsReportedAsRequired() {
+        assertEquals("error.commentPostFailedEmailRequired", CommentServlet.emailErrorKey(null));
+        assertEquals("error.commentPostFailedEmailRequired", CommentServlet.emailErrorKey(""));
+        assertEquals("error.commentPostFailedEmailRequired", CommentServlet.emailErrorKey("  "));
+    }
+
+    @Test
+    void malformedEmailIsReportedAsInvalid() {
+        assertEquals("error.commentPostFailedEmailAddress", CommentServlet.emailErrorKey("not-an-address"));
+        assertNull(CommentServlet.emailErrorKey("ann@example.com"));
     }
 
     @Test
