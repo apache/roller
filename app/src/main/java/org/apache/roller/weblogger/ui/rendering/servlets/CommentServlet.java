@@ -428,6 +428,10 @@ public class CommentServlet extends HttpServlet {
      * Whether comment content is longer than comment.maxLength characters.
      * Such comments are refused before they are previewed or checked.
      */
+    static boolean isTooLong(String content, int maxLength) {
+        return content != null && content.length() > maxLength;
+    }
+
     /**
      * Returns the message key for a missing or invalid commenter e-mail
      * address, or null when the address is acceptable.
@@ -440,10 +444,6 @@ public class CommentServlet extends HttpServlet {
             return "error.commentPostFailedEmailAddress";
         }
         return null;
-    }
-
-    static boolean isTooLong(String content, int maxLength) {
-        return content != null && content.length() > maxLength;
     }
 
     /**
