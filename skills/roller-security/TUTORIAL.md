@@ -102,8 +102,8 @@ The workflow pauses at every external or PMC decision so nothing is sent, merged
    *(Outputs leak-safe summaries with no CVE IDs or withheld details for the release notes.)*
 
 6. **After the release is live and advisories are sent:**
-   > `/roller-security` Roller `7.0.0` is tagged as `roller-7.0.0`. Verify the fix commit, then close `2026-01-feed-parser` with announcement `<lists.apache.org URL>`.
-   *(Verifies the fix is in the release tag, checks the archive URLs, drafts the reporter notification email, and marks the case complete.)*
+   > `/roller-security` Roller `7.0.0` is tagged as `roller-7.0.0`. Verify the fix commit, then close `2026-01-feed-parser` with announcement `https://roller.apache.org/security.html` and archive `<lists.apache.org URL>`.
+   *(Verifies the fix is in the release tag, checks that the security page lists the CVE, checks the archive URLs, drafts the reporter notification email, and marks the case complete.)*
 
 ### Check your board anytime
 > `/roller-security` Show me the security board for `triage-2026/`.

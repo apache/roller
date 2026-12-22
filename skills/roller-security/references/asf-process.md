@@ -36,8 +36,11 @@ into a permanent rule.
 
 After or alongside release announcement, coordinate the advisory through the
 portal. Check that it reaches the release-announcement audiences, reporter,
-security contact and `oss-security@lists.openwall.com`. Then update project
-security information and add the public announcement reference to the CVE.
+security contact and `oss-security@lists.openwall.com`. For Roller, the
+[security page](https://roller.apache.org/security.html) is the advisory page and
+the CVE's `vendor-advisory` reference. Publish it when the release is available,
+before the emails, and add the mailing-list link to the CVE as a further reference
+once it is archived. See "Publication sequence" in [cve-portal.md](cve-portal.md).
 Do not rewrite pushed Git commits afterward.
 
 Keep case decisions and evidence private. A code change can reveal a vulnerability

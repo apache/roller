@@ -39,8 +39,11 @@ serving `content/` as the web root, since the templates use absolute paths. Chec
 the rendered HTML as well as the source: Markdown features such as tables may not
 be enabled, and inline HTML is the safer choice.
 
-A project security page must not list or hint at undisclosed CVEs. Link CVE records
-only once they are published.
+The security page is Roller's advisory page: CVE records point to it. When the
+approved release is available for download, publish its accepted CVEs there, before
+the advisory emails. Until then the page, and any branch pushed to the public
+website repository, must not list or hint at undisclosed CVEs. The cve.org links
+resolve after ASF Security publishes the records; do not wait for that.
 
 For ATR releases, [ATR](atr.md) publishes the approved artifacts first. Keep ATR's
 announcement pending until the live website and links have been verified; ATR's

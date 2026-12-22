@@ -1283,11 +1283,12 @@ def gate_disclosure_and_close_node(state: SecurityCaseState) -> dict[str, Any]:
             "fix_ancestor_ok": state.get("fix_ancestor_ok"),
             "reporter_notified_email_draft": state.get("reporter_notified_email_draft"),
             "instructions": (
-                "Publish the CVE via cveprocess.apache.org, send the public advisory and "
-                "reporter notification, and resume with announcement_url and advisory_archive_urls."
+                "List the CVE on the Roller security page, use that page as the vendor-advisory "
+                "reference at cveprocess.apache.org, send the public advisory and reporter "
+                "notification, and resume with announcement_url and advisory_archive_urls."
             ),
             "expected_resume_schema": {
-                "announcement_url": "https://lists.apache.org/thread/...",
+                "announcement_url": "https://roller.apache.org/security.html",
                 "advisory_archive_urls": ["https://lists.apache.org/thread/..."],
                 "closed": True,
             },
@@ -1310,7 +1311,11 @@ def gate_disclosure_and_close_node(state: SecurityCaseState) -> dict[str, Any]:
     if announcement_url and announcement_url not in urls_to_check:
         urls_to_check.insert(0, announcement_url)
 
-    urls_ok, urls_msg = verify_archive_urls(urls_to_check, dry_run=state.get("dry_run", False))
+    urls_ok, urls_msg = verify_archive_urls(
+        urls_to_check,
+        cve_id=str(state.get("cve_id") or ""),
+        dry_run=state.get("dry_run", False),
+    )
 
     if not urls_ok:
         updates: dict[str, Any] = {
