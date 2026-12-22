@@ -17,7 +17,12 @@
   under the License.
 --%>
 <%@ include file="/WEB-INF/jsps/taglibs-struts2.jsp" %>
-
+<script>
+    $(document).ready(function () {
+        <%-- Stop removig messageshere true clears queued animations, and false stops the element at its current height --%>
+        $(".alert").stop(true, false);
+    });
+</script>
 <p class="subtitle"><s:text name="maintenance.global.subtitle" /></p>
 
 <s:form action="globalMaintenance" theme="bootstrap" cssClass="form-horizontal">

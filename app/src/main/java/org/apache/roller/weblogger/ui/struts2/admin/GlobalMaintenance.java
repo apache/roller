@@ -23,6 +23,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.roller.weblogger.business.WebloggerFactory;
@@ -33,7 +34,6 @@ import org.apache.roller.weblogger.ui.struts2.util.UIAction;
 import org.apache.roller.weblogger.util.MailUtil;
 
 import jakarta.mail.MessagingException;
-import jakarta.mail.SendFailedException;
 
 /**
  * Allows Administrator to perform global maintenance operations
@@ -96,40 +96,41 @@ public class GlobalMaintenance extends UIAction {
      */
     public String checkEmailService() {
 
-        try {
+        boolean hasErrors = false;
 
-            String subject = "Action - GlobalMaintenance.checkEmailService()";
-            String content = "Just a test email to Sysadmin using MailUtil.sendTextMessage(..) to : "
-                    + WebloggerRuntimeConfig.getProperty("site.adminemail") + ".";
+        try {
 
             String to = WebloggerRuntimeConfig.getProperty("site.adminemail");
             String from = WebloggerRuntimeConfig.getProperty("site.adminemail");
 
             if (StringUtils.isNotEmpty(from) && StringUtils.isNotEmpty(to)) {
 
+                String subject = "Action - GlobalMaintenance.checkEmailService()";
+                String content = "Just a test email to Sysadmin using MailUtil.sendTextMessage(..) to : "
+                        + WebloggerRuntimeConfig.getProperty("site.adminemail") + ".";
+
                 MailUtil.sendTextMessage(from, new String[] { to }, null /* cc */, null/* bcc */, subject, content);
 
                 addActionMessage(
-                        "Success sending email to Site Administrator's email address using MailUtil.sendTextMessage(..)");
+                        "Success sending email to Site Administrator's email address using MailUtil.sendTextMessage(..).");
 
             } else {
 
                 String msg = "Please check Site Administrator's email address. Cannot run test.";
                 log.error(msg);
-                addActionMessage(msg);
+                addActionError(msg);
             }
 
         } catch (MessagingException me) {
 
+            hasErrors = true;
+
             StringBuilder meMsg = new StringBuilder();
             meMsg.append(me.getMessage());
-
-            if (me instanceof SendFailedException) {
-                meMsg.append(" : ").append(me.getNextException().getCause().getMessage());
-            }
+            meMsg.append(" : ").append(ExceptionUtils.getRootCause(me).getMessage());
 
             // As we might be on a remote server show stack trace
-            String msg = "ERROR: Problem sending email to Site Administrator's email address using MailUtil.sendTextMessage(..)";
+            String msg = "ERROR: Problem sending email to Site Administrator's email address using MailUtil.sendTextMessage(..).";
 
             log.error(msg + " : " + meMsg);
             addActionError(msg);
@@ -137,8 +138,8 @@ public class GlobalMaintenance extends UIAction {
 
         }
 
-        if (hasActionErrors()) {
-            addActionError("Problem connecting to email provider, email service not available. Check logs for more info.");
+        if (hasErrors) {
+            addActionError("Check Email Service did not complete normally. Check logs for more info.");
         }
 
         return SUCCESS;
