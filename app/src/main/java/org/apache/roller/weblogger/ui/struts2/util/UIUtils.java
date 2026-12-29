@@ -23,7 +23,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TimeZone;
+import java.util.stream.Collectors;
 
 
 /**
@@ -33,6 +35,8 @@ public final class UIUtils {
     
     private static final List<Locale> LOCALES;
     private static final List<String> TIME_ZONES;
+    private static final Set<String> VALID_LOCALES;
+    private static final Set<String> VALID_TIME_ZONES;
     
     
     // load up the locales and time zones lists
@@ -40,10 +44,15 @@ public final class UIUtils {
         // build locales list
         LOCALES = Arrays.asList(Locale.getAvailableLocales());
         LOCALES.sort(new LocaleComparator());
+        VALID_LOCALES = LOCALES.stream()
+                .filter(locale -> !"".equals(locale.getDisplayName()))
+                .map(Locale::toString)
+                .collect(Collectors.toUnmodifiableSet());
         
         // build time zones list
         TIME_ZONES = Arrays.asList(TimeZone.getAvailableIDs());
         Collections.sort(TIME_ZONES);
+        VALID_TIME_ZONES = Set.copyOf(TIME_ZONES);
     }
     
     
@@ -55,6 +64,10 @@ public final class UIUtils {
     public static List<Locale> getLocales() {
         return LOCALES;
     }
+
+    public static boolean isValidLocale(String locale) {
+        return locale != null && VALID_LOCALES.contains(locale);
+    }
     
     public static String getTimeZone(String timeZoneName) {
         return TimeZone.getTimeZone(timeZoneName).getID();                
@@ -62,6 +75,10 @@ public final class UIUtils {
     
     public static List<String> getTimeZones() {
         return TIME_ZONES;
+    }
+
+    public static boolean isValidTimeZone(String timeZone) {
+        return timeZone != null && VALID_TIME_ZONES.contains(timeZone);
     }
     
     
