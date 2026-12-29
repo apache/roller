@@ -101,12 +101,12 @@ public final class UserWrapper {
     
     
     public String getLocale() {
-        return this.pojo.getLocale();
+        return StringEscapeUtils.escapeHtml4(this.pojo.getLocale());
     }
     
     
     public String getTimeZone() {
-        return this.pojo.getTimeZone();
+        return StringEscapeUtils.escapeHtml4(this.pojo.getTimeZone());
     }
     
 }

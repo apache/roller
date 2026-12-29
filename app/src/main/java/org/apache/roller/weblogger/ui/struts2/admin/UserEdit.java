@@ -42,6 +42,7 @@ import org.apache.roller.weblogger.ui.core.RollerLoginSessionManager;
 import org.apache.roller.weblogger.ui.core.RollerSession;
 import org.apache.roller.weblogger.ui.struts2.core.Register;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
+import org.apache.roller.weblogger.ui.struts2.util.UIUtils;
 import org.apache.struts2.interceptor.parameter.StrutsParameter;
 import org.apache.struts2.interceptor.validation.SkipValidation;
 
@@ -247,7 +248,7 @@ public class UserEdit extends UIAction {
         return actionName.equals("createUser");
     }
 
-    void myValidate() {
+    protected void myValidate() {
         if (RollerPasswordEncoders.isTooLong(getBean().getPassword())) {
             addError("userRegister.error.passwordTooLong");
         }
@@ -294,6 +295,16 @@ public class UserEdit extends UIAction {
                 log.error("error checking OpenID URL", ex);
                 addError("generic.error.check.logs");
             }
+        }
+
+        if (!StringUtils.isEmpty(getBean().getTimeZone())
+                && !UIUtils.isValidTimeZone(getBean().getTimeZone())) {
+            addError("error.add.user.invalid.timezone");
+        }
+
+        if (!StringUtils.isEmpty(getBean().getLocale())
+                && !UIUtils.isValidLocale(getBean().getLocale())) {
+            addError("error.add.user.invalid.locale");
         }
     }
 
