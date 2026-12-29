@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -47,6 +48,10 @@ public final class MediaTypePolicy {
 
     public static final String DEFAULT_TYPE = "application/octet-stream";
 
+    /** Single media type in {@code type/subtype} form without parameters. */
+    private static final Pattern MEDIA_TYPE_PATTERN =
+            Pattern.compile("^[a-z0-9][a-z0-9.+_-]*/[a-z0-9][a-z0-9.+_-]*$");
+
     /**
      * Formats browsers render without executing anything the file carries.
      * SVG is deliberately absent: it is an XML document that can carry script.
@@ -59,7 +64,7 @@ public final class MediaTypePolicy {
                     "image/x-icon", "image/vnd.microsoft.icon",
                     "application/pdf", "text/plain")));
 
-    /** Families served inline whatever the subtype. */
+    /** Families served inline when the subtype is not active. */
     private static final String[] INLINE_PREFIXES = {"audio/", "video/"};
 
     /**
@@ -115,7 +120,7 @@ public final class MediaTypePolicy {
     /** @return true when browsers render this type without executing it */
     public static boolean isInlineSafe(String contentType) {
         String type = normalizeType(contentType);
-        if (type == null) {
+        if (type == null || isActive(type)) {
             return false;
         }
         if (INLINE_TYPES.contains(type)) {
@@ -193,17 +198,35 @@ public final class MediaTypePolicy {
         return resolver.resolve(name);
     }
 
-    /** @return the bare type in lower case, without parameters such as charset */
+    /**
+     * @return the bare {@code type/subtype} in lower case without parameters,
+     *         or {@code null} when the value is not a single valid media type
+     */
     public static String normalizeType(String contentType) {
-        if (contentType == null) {
+        if (contentType == null
+                || contentType.indexOf('\r') >= 0
+                || contentType.indexOf('\n') >= 0) {
             return null;
         }
-        String type = contentType.trim();
+        String type = contentType;
         int semicolon = type.indexOf(';');
         if (semicolon > -1) {
-            type = type.substring(0, semicolon).trim();
+            type = type.substring(0, semicolon);
         }
-        return type.isEmpty() ? null : type.toLowerCase(Locale.ENGLISH);
+        type = trimOws(type).toLowerCase(Locale.ENGLISH);
+        return MEDIA_TYPE_PATTERN.matcher(type).matches() ? type : null;
+    }
+
+    private static String trimOws(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end && (value.charAt(start) == ' ' || value.charAt(start) == '\t')) {
+            start++;
+        }
+        while (end > start && (value.charAt(end - 1) == ' ' || value.charAt(end - 1) == '\t')) {
+            end--;
+        }
+        return value.substring(start, end);
     }
 
     private static boolean isConclusive(String type) {
