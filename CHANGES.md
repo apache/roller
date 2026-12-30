@@ -151,6 +151,9 @@
 - **"Upload more" and "Cancel" work after a media upload.** Both buttons on
   the upload-complete page failed with a script error instead of opening the
   upload form or the media folder.
+- **Renaming a media file follows the upload rules.** A file could be given a
+  forbidden extension by renaming it after upload. The new name is now checked
+  against the allowed and forbidden extensions, as an upload is.
 - **Changing a password ends the account's other sessions.** Saving a new
   password in the profile, an administrator's reset, or disabling an account
   now logs out that user's other browsers at their next Roller UI page; the

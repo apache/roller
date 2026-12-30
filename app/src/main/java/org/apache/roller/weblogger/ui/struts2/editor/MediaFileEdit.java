@@ -19,6 +19,7 @@ package org.apache.roller.weblogger.ui.struts2.editor;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -133,6 +134,9 @@ public class MediaFileEdit extends MediaFileBase {
                     addError("mediaFile.themeFileAdminOnly", mediaFile.getName());
                     return INPUT;
                 }
+                if (renaming && !mayRename(mediaFile)) {
+                    return INPUT;
+                }
                 boolean originalPathEditable = getBooleanProp("mediafile.originalPathEdit.enabled");
                 if (originalPathEditable
                         && !mayChangeOriginalPath(mediaFile, getBean().getOriginalPath())) {
@@ -189,6 +193,25 @@ public class MediaFileEdit extends MediaFileBase {
 
         }
         return INPUT;
+    }
+
+    /**
+     * A new name follows the same type rules as an upload. Adds an error when
+     * they refuse it.
+     */
+    private boolean mayRename(MediaFile mediaFile) {
+        String type = MediaTypePolicy.normalizeType(uploadedFile != null
+                ? uploadedFileContentType : mediaFile.getContentType());
+        if (type == null) {
+            // older files may have no usable type; the name still counts
+            type = MediaTypePolicy.DEFAULT_TYPE;
+        }
+        if (!WebloggerFactory.getWeblogger().getFileContentManager()
+                .isTypeAllowed(getBean().getName(), type)) {
+            addError("error.upload.forbiddenFile", List.of(getBean().getName(), type));
+            return false;
+        }
+        return true;
     }
 
     public MediaFileBean getBean() {
