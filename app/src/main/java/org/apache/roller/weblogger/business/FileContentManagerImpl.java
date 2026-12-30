@@ -377,7 +377,8 @@ public class FileContentManagerImpl implements FileContentManager {
         }
         String ruleParts[] = rangeRule.split("/");
         String typeParts[] = contentType.split("/");
-        if (ruleParts[0].equals(typeParts[0]) && ruleParts[1].equals("*")) {
+        if (ruleParts.length > 1 && ruleParts[0].equals(typeParts[0])
+                && ruleParts[1].equals("*")) {
             return true;
         }
 

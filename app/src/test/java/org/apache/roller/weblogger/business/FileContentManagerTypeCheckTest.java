@@ -64,4 +64,16 @@ public class FileContentManagerTypeCheckTest {
         assertTrue(manager.checkFileType(new String[]{"IMAGE/*"}, new String[0],
                 "photo.png", "IMAGE/PNG"));
     }
+
+    @Test
+    public void aContentTypeRuleWithoutASubtypeMatchesNothing() {
+        FileContentManagerImpl manager = new FileContentManagerImpl();
+
+        for (String rule : new String[]{"TEXT/", "text/", "/"}) {
+            assertTrue(manager.checkFileType(new String[0], new String[]{rule},
+                    "notes.txt", "text/plain"), rule);
+            assertFalse(manager.checkFileType(new String[]{rule}, new String[0],
+                    "notes.txt", "text/plain"), rule);
+        }
+    }
 }
