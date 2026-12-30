@@ -16,6 +16,7 @@
  */
 package org.apache.roller.weblogger.ui.struts2.editor;
 
+import org.apache.roller.weblogger.pojos.Weblog;
 import org.apache.roller.weblogger.pojos.WeblogEntry;
 import org.junit.jupiter.api.Test;
 
@@ -51,6 +52,53 @@ class EntryEditLocaleTest {
             assertTrue(action.validateLocale(), String.valueOf(locale));
             assertFalse(action.hasActionErrors(), String.valueOf(locale));
         }
+    }
+
+    /**
+     * A weblog without multiple languages submits the stored locale in a
+     * hidden field, and the Java version decides which are available: iw_IL
+     * was listed in Java 11, but not in Java 17. No version lists xx_XX.
+     */
+    @Test
+    void theStoredLocaleIsAcceptedWhenItIsNoLongerAvailable() {
+        EntryEdit edit = action();
+        edit.setActionName("entryEdit");
+        WeblogEntry entry = new WeblogEntry();
+        entry.setLocale("xx_XX");
+        edit.setEntry(entry);
+        edit.getBean().setLocale("xx_XX");
+        assertTrue(edit.validateLocale());
+        assertFalse(edit.hasActionErrors());
+
+        EntryEdit add = action();
+        add.setActionName("entryAdd");
+        Weblog weblog = new Weblog();
+        weblog.setLocale("xx_XX");
+        add.setActionWeblog(weblog);
+        add.setEntry(new WeblogEntry());
+        add.getBean().setLocale("xx_XX");
+        assertTrue(add.validateLocale());
+        assertFalse(add.hasActionErrors());
+    }
+
+    @Test
+    void anUnavailableLocaleThatIsNotTheStoredOneIsRefused() {
+        EntryEdit edit = action();
+        edit.setActionName("entryEdit");
+        WeblogEntry entry = new WeblogEntry();
+        entry.setLocale("en_US");
+        edit.setEntry(entry);
+        edit.getBean().setLocale("yy_YY");
+        assertFalse(edit.validateLocale());
+
+        EntryEdit add = action();
+        add.setActionName("entryAdd");
+        Weblog weblog = new Weblog();
+        weblog.setLocale("en_US");
+        add.setActionWeblog(weblog);
+        add.setEntry(new WeblogEntry());
+        add.getBean().setLocale("yy_YY");
+        assertFalse(add.validateLocale());
     }
 
     private EntryEdit action() {
