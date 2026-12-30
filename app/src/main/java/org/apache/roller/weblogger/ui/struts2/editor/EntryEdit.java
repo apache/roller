@@ -610,16 +610,33 @@ public final class EntryEdit extends UIAction {
     }
 
     /**
-     * The entry form offers only the available locales, so anything else was
-     * not submitted through it.
+     * The entry form offers only the available locales, or submits the stored
+     * one in a hidden field when the weblog has a single language. A stored
+     * locale may no longer be available, because the list depends on the Java
+     * version, so it is accepted unchanged.
      */
     boolean validateLocale() {
         String locale = getBean().getLocale();
-        if (!StringUtils.isEmpty(locale) && !UIUtils.isValidLocale(locale)) {
+        if (!StringUtils.isEmpty(locale) && !UIUtils.isValidLocale(locale)
+                && !submittedLocaleMatchesStored()) {
             addError("error.add.user.invalid.locale");
             return false;
         }
         return true;
+    }
+
+    /**
+     * Compares with what execute() put in the form: the entry's locale, or the
+     * weblog's for a new entry.
+     */
+    private boolean submittedLocaleMatchesStored() {
+        String locale = getBean().getLocale();
+        if ("entryEdit".equals(actionName)) {
+            return getEntry() != null
+                    && StringUtils.equals(locale, getEntry().getLocale());
+        }
+        return getActionWeblog() != null
+                && StringUtils.equals(locale, getActionWeblog().getLocale());
     }
 
     private String failedSave() {
