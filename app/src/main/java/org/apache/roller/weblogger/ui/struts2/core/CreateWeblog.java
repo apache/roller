@@ -32,6 +32,7 @@ import org.apache.roller.weblogger.pojos.User;
 import org.apache.roller.weblogger.pojos.Weblog;
 import org.apache.roller.weblogger.pojos.WeblogPermission;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
+import org.apache.roller.weblogger.ui.struts2.util.UIUtils;
 import org.apache.roller.weblogger.util.Utilities;
 import org.apache.struts2.convention.annotation.AllowedMethods;
 import org.apache.struts2.interceptor.validation.SkipValidation;
@@ -205,6 +206,16 @@ public class CreateWeblog extends UIAction {
                 log.error("error checking for weblog", ex);
                 addError("Unexpected error validating weblog -- check Roller logs");
             }
+        }
+
+        if (!StringUtils.isEmpty(getBean().getTimeZone())
+                && !UIUtils.isValidTimeZone(getBean().getTimeZone())) {
+            addError("error.add.user.invalid.timezone");
+        }
+
+        if (!StringUtils.isEmpty(getBean().getLocale())
+                && !UIUtils.isValidLocale(getBean().getLocale())) {
+            addError("error.add.user.invalid.locale");
         }
     }
     

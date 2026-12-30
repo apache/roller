@@ -23,6 +23,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.roller.weblogger.business.plugins.PluginManager;
@@ -37,6 +38,7 @@ import org.apache.roller.weblogger.ui.core.RollerContext;
 import org.apache.roller.weblogger.ui.core.plugins.UIPluginManager;
 import org.apache.roller.weblogger.ui.core.plugins.WeblogEntryEditor;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
+import org.apache.roller.weblogger.ui.struts2.util.UIUtils;
 import org.apache.roller.weblogger.util.Bannedwordslist;
 import org.apache.roller.weblogger.util.cache.CacheManager;
 import org.apache.struts2.convention.annotation.AllowedMethods;
@@ -192,7 +194,7 @@ public class WeblogConfig extends UIAction {
     
     
     // validation
-    private void myValidate() {
+    protected void myValidate() {
         
         // make sure user didn't enter an invalid entry display count
         int maxEntries = WebloggerRuntimeConfig.getIntProperty("site.pages.maxEntries");
@@ -209,6 +211,16 @@ public class WeblogConfig extends UIAction {
             addMessage("websiteSettings.acceptedBannedwordslist", List.of(""+stringRules.size(), ""+regexRules.size()));
         } catch (Exception e) {
             addError("websiteSettings.error.processingBannedwordslist", e.getMessage());
+        }
+
+        if (!StringUtils.isEmpty(getBean().getTimeZone())
+                && !UIUtils.isValidTimeZone(getBean().getTimeZone())) {
+            addError("error.add.user.invalid.timezone");
+        }
+
+        if (!StringUtils.isEmpty(getBean().getLocale())
+                && !UIUtils.isValidLocale(getBean().getLocale())) {
+            addError("error.add.user.invalid.locale");
         }
     }
     

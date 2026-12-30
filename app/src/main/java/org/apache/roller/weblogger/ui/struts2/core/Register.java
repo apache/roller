@@ -40,6 +40,7 @@ import org.apache.roller.weblogger.ui.core.filters.InitFilter;
 import org.apache.roller.weblogger.ui.core.security.CustomUserRegistry;
 import org.apache.roller.weblogger.ui.core.security.BootstrapSecurity;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
+import org.apache.roller.weblogger.ui.struts2.util.UIUtils;
 import org.apache.roller.weblogger.util.MailUtil;
 import org.apache.roller.weblogger.ui.core.security.ExternalLoginAwarePasswordEncoder;
 import org.apache.struts2.convention.annotation.AllowedMethods;
@@ -475,6 +476,16 @@ public class Register extends UIAction implements ServletRequestAware {
 
         // check that OpenID, if provided, is not taken
         checkOpenID();
+
+        if (!StringUtils.isEmpty(getBean().getTimeZone())
+                && !UIUtils.isValidTimeZone(getBean().getTimeZone())) {
+            addError("error.add.user.invalid.timezone");
+        }
+
+        if (!StringUtils.isEmpty(getBean().getLocale())
+                && !UIUtils.isValidLocale(getBean().getLocale())) {
+            addError("error.add.user.invalid.locale");
+        }
     }
 
 	private void preserveUsernameAndPassword(String unusedPassword) {
@@ -493,7 +504,7 @@ public class Register extends UIAction implements ServletRequestAware {
 		}
 	}
 
-	private void checkUsername() {
+	protected void checkUsername() {
 		if (!StringUtils.isEmpty(getBean().getUserName())) {
             try {
                 UserManager mgr = WebloggerFactory.getWeblogger().getUserManager();
@@ -509,7 +520,7 @@ public class Register extends UIAction implements ServletRequestAware {
         }
 	}
 
-	private void checkOpenID() {
+	protected void checkOpenID() {
 		if (!StringUtils.isEmpty(getBean().getOpenIdUrl())) {
             try {
                 UserManager mgr = WebloggerFactory.getWeblogger().getUserManager();
