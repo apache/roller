@@ -41,6 +41,7 @@ import org.apache.roller.weblogger.ui.core.filters.InitFilter;
 import org.apache.roller.weblogger.ui.core.security.CustomUserRegistry;
 import org.apache.roller.weblogger.ui.core.security.BootstrapSecurity;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
+import org.apache.roller.weblogger.ui.struts2.util.UIUtils;
 import org.apache.roller.weblogger.util.MailUtil;
 import org.apache.struts2.convention.annotation.AllowedMethods;
 import org.apache.struts2.interceptor.parameter.StrutsParameter;
@@ -482,6 +483,16 @@ public class Register extends UIAction {
 
         // check that OpenID, if provided, is not taken
         checkOpenID();
+
+        if (!StringUtils.isEmpty(getBean().getTimeZone())
+                && !UIUtils.isValidTimeZone(getBean().getTimeZone())) {
+            addError("error.add.user.invalid.timezone");
+        }
+
+        if (!StringUtils.isEmpty(getBean().getLocale())
+                && !UIUtils.isValidLocale(getBean().getLocale())) {
+            addError("error.add.user.invalid.locale");
+        }
     }
 
 	private void preserveUsernameAndPassword(String unusedPassword) {
