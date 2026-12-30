@@ -18,10 +18,13 @@
  */
 package org.apache.roller.weblogger.util;
 
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -29,6 +32,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -207,6 +211,86 @@ public class MediaTypePolicyTest {
                 "clip.MP4", MediaTypePolicyTest::mimeTypeFor));
         assertEquals(null, MediaTypePolicy.typeFromName(
                 "payload.unmapped", MediaTypePolicyTest::mimeTypeFor));
+    }
+
+    @Test
+    public void normalizeTypeRequiresASingleValidMediaType() {
+        assertEquals("video/mp4",
+                MediaTypePolicy.normalizeType("video/mp4; codecs=avc1"));
+        assertEquals("application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                MediaTypePolicy.normalizeType(
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+        assertEquals("image/png",
+                MediaTypePolicy.normalizeType("  IMAGE/PNG ; charset=binary "));
+
+        for (String invalid : new String[]{
+                null,
+                "",
+                "   ",
+                "video/x, text/html",
+                "audio/x, text/html",
+                "image/png, text/html",
+                "video / mp4",
+                "video/mp4 extra",
+                "video/mp4\r\ntext/html",
+                "video/mp4\r\n",
+                "video/\nmp4",
+                "video/mp4/extra",
+                "\"video/mp4\"",
+                "video/mp4\u0000",
+                "/mp4",
+                "video/",
+                "/"}) {
+            assertNull(MediaTypePolicy.normalizeType(invalid),
+                    "expected null for non-single media type: " + invalid);
+        }
+    }
+
+    @Test
+    public void malformedDeclaredTypesFallBackToDefaultStoredType() {
+        for (String declared : new String[]{
+                "video/x, text/html",
+                "audio/x, text/html"}) {
+            assertEquals(MediaTypePolicy.DEFAULT_TYPE,
+                    MediaTypePolicy.storedTypeFor("clip.unknownext", declared,
+                            MediaTypePolicyTest::mimeTypeFor),
+                    "expected default type for: " + declared);
+        }
+    }
+
+    @Test
+    public void compoundAndXmlSubtypesUnderAudioOrVideoAreNotInlineSafe() {
+        for (String blocked : new String[]{
+                "video/x, text/html",
+                "audio/x, text/html",
+                "video/custom+xml",
+                "audio/custom+xml"}) {
+            assertFalse(MediaTypePolicy.isInlineSafe(blocked),
+                    "expected not to render inline: " + blocked);
+        }
+    }
+
+    @Test
+    public void compoundMediaTypeIsServedAsOctetStreamAttachment() {
+        Map<String, String> headers = new HashMap<>();
+        String[] contentTypeHolder = new String[1];
+        HttpServletResponse response = (HttpServletResponse) Proxy.newProxyInstance(
+                HttpServletResponse.class.getClassLoader(),
+                new Class<?>[]{HttpServletResponse.class},
+                (proxy, method, args) -> {
+                    if ("setHeader".equals(method.getName()) && args != null && args.length == 2) {
+                        headers.put((String) args[0], (String) args[1]);
+                    } else if ("setContentType".equals(method.getName()) && args != null && args.length == 1) {
+                        contentTypeHolder[0] = (String) args[0];
+                    }
+                    return null;
+                });
+
+        MediaTypePolicy.applyResponseHeaders(response, "video/x, text/html", "clip.bin");
+
+        assertEquals(MediaTypePolicy.DEFAULT_TYPE, contentTypeHolder[0]);
+        assertEquals("attachment; filename=\"clip.bin\"", headers.get("Content-Disposition"));
+        assertEquals("nosniff", headers.get("X-Content-Type-Options"));
     }
 
     @Test
