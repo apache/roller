@@ -57,6 +57,7 @@ import org.apache.roller.weblogger.ui.core.RollerContext;
 import org.apache.roller.weblogger.ui.core.plugins.UIPluginManager;
 import org.apache.roller.weblogger.ui.core.plugins.WeblogEntryEditor;
 import org.apache.roller.weblogger.ui.struts2.util.UIAction;
+import org.apache.roller.weblogger.ui.struts2.util.UIUtils;
 import org.apache.roller.weblogger.util.EnclosureMetadata;
 import org.apache.roller.weblogger.util.InlineImageData;
 import org.apache.roller.weblogger.util.MailUtil;
@@ -226,6 +227,9 @@ public final class EntryEdit extends UIAction {
     String save() {
         if (!requireEntry()) {
             return INPUT;
+        }
+        if (!validateLocale()) {
+            return failedSave();
         }
         if (!hasActionErrors()) {
             EnclosureMetadata enclosure = validateEnclosure();
@@ -603,6 +607,19 @@ public final class EntryEdit extends UIAction {
                         getEntry().findEntryAttribute("att_mediacast_type"))
                 && StringUtils.equals(getBean().getEnclosureLength(),
                         getEntry().findEntryAttribute("att_mediacast_length"));
+    }
+
+    /**
+     * The entry form offers only the available locales, so anything else was
+     * not submitted through it.
+     */
+    boolean validateLocale() {
+        String locale = getBean().getLocale();
+        if (!StringUtils.isEmpty(locale) && !UIUtils.isValidLocale(locale)) {
+            addError("error.add.user.invalid.locale");
+            return false;
+        }
+        return true;
     }
 
     private String failedSave() {
