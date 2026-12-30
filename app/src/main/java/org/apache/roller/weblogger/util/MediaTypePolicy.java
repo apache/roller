@@ -23,6 +23,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import javax.servlet.http.HttpServletResponse;
 
@@ -46,6 +47,10 @@ public final class MediaTypePolicy {
 
     public static final String DEFAULT_TYPE = "application/octet-stream";
 
+    /** Matches a single RFC-style media type token pair ({@code type/subtype}). */
+    private static final Pattern MEDIA_TYPE_PATTERN = Pattern.compile(
+            "^[a-z0-9][a-z0-9.+_-]*/[a-z0-9][a-z0-9.+_-]*$");
+
     /**
      * Formats browsers render without executing anything the file carries.
      * SVG is deliberately absent: it is an XML document that can carry script.
@@ -58,7 +63,7 @@ public final class MediaTypePolicy {
                     "image/x-icon", "image/vnd.microsoft.icon",
                     "application/pdf", "text/plain")));
 
-    /** Families served inline whatever the subtype. */
+    /** Non-active media type families served inline. */
     private static final String[] INLINE_PREFIXES = {"audio/", "video/"};
 
     /**
@@ -114,7 +119,7 @@ public final class MediaTypePolicy {
     /** @return true when browsers render this type without executing it */
     public static boolean isInlineSafe(String contentType) {
         String type = normalizeType(contentType);
-        if (type == null) {
+        if (type == null || isActive(type)) {
             return false;
         }
         if (INLINE_TYPES.contains(type)) {
@@ -192,9 +197,14 @@ public final class MediaTypePolicy {
         return resolver.resolve(name);
     }
 
-    /** @return the bare type in lower case, without parameters such as charset */
+    /**
+     * @return the bare media type in lower case without parameters, or
+     *         {@code null} if the value is not a single valid {@code type/subtype}
+     */
     public static String normalizeType(String contentType) {
-        if (contentType == null) {
+        if (contentType == null
+                || contentType.indexOf('\r') >= 0
+                || contentType.indexOf('\n') >= 0) {
             return null;
         }
         String type = contentType.trim();
@@ -202,7 +212,11 @@ public final class MediaTypePolicy {
         if (semicolon > -1) {
             type = type.substring(0, semicolon).trim();
         }
-        return type.isEmpty() ? null : type.toLowerCase(Locale.ENGLISH);
+        if (type.isEmpty()) {
+            return null;
+        }
+        String normalized = type.toLowerCase(Locale.ENGLISH);
+        return MEDIA_TYPE_PATTERN.matcher(normalized).matches() ? normalized : null;
     }
 
     private static boolean isConclusive(String type) {

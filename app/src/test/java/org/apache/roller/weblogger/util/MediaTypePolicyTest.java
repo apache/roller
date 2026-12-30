@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -93,6 +94,52 @@ public class MediaTypePolicyTest {
                         MediaTypePolicyTest::mimeTypeFor));
     }
 
+    /** Normalization accepts only a single valid type/subtype token pair. */
+    @Test
+    public void normalizeTypeRequiresASingleValidMediaType() {
+        assertEquals("video/mp4",
+                MediaTypePolicy.normalizeType("video/mp4; codecs=avc1"));
+        assertEquals("application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                MediaTypePolicy.normalizeType(
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+        assertEquals("image/png",
+                MediaTypePolicy.normalizeType(" IMAGE/PNG ; charset=binary "));
+
+        for (String invalid : new String[]{
+                "video/x, text/html",
+                "audio/x, text/html",
+                "image/png, text/html",
+                "video/mp4 extra",
+                "video /mp4",
+                "video/ mp4",
+                "video/mp4\r\nX-Test: 1",
+                "video/x\ntext/html",
+                "video/mp4\r\n",
+                "video/mp4/extra",
+                "a/b/c",
+                "/mp4",
+                "video/",
+                "video/\"mp4\"",
+                "video",
+                "   ",
+                "",
+                null}) {
+            assertNull(MediaTypePolicy.normalizeType(invalid),
+                    "expected null for invalid media type: " + invalid);
+        }
+    }
+
+    /** Compound declared types fall back to the default binary type. */
+    @Test
+    public void compoundDeclaredTypesFallBackToDefaultType() {
+        assertEquals(MediaTypePolicy.DEFAULT_TYPE,
+                MediaTypePolicy.storedTypeFor("clip.unknownext", "video/x, text/html",
+                        MediaTypePolicyTest::mimeTypeFor));
+        assertEquals(MediaTypePolicy.DEFAULT_TYPE,
+                MediaTypePolicy.storedTypeFor("clip.unknownext", "audio/x, text/html",
+                        MediaTypePolicyTest::mimeTypeFor));
+    }
+
     // ----------------------------------------------------------------- //
     // Inline policy
     // ----------------------------------------------------------------- //
@@ -114,6 +161,8 @@ public class MediaTypePolicyTest {
         for (String blocked : new String[]{
                 "image/svg+xml", "text/html", "application/xhtml+xml",
                 "text/xml", "application/javascript",
+                "video/x, text/html", "audio/x, text/html",
+                "video/custom+xml", "audio/custom+xml",
                 "application/zip", null, ""}) {
             assertFalse(MediaTypePolicy.isInlineSafe(blocked),
                     "expected not to render inline: " + blocked);
@@ -148,6 +197,16 @@ public class MediaTypePolicyTest {
         verify(response).setContentType(MediaTypePolicy.DEFAULT_TYPE);
         verify(response).setHeader("Content-Disposition",
                 "attachment; filename=\"page.html\"");
+    }
+
+    @Test
+    public void compoundTypeIsSentAsAnAttachment() {
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        MediaTypePolicy.applyResponseHeaders(response, "video/x, text/html", "clip.bin");
+        verify(response).setHeader("X-Content-Type-Options", "nosniff");
+        verify(response).setContentType(MediaTypePolicy.DEFAULT_TYPE);
+        verify(response).setHeader("Content-Disposition",
+                "attachment; filename=\"clip.bin\"");
     }
 
     /**

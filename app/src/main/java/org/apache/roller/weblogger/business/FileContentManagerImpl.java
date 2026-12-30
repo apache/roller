@@ -34,6 +34,7 @@ import org.apache.roller.weblogger.config.WebloggerConfig;
 import org.apache.roller.weblogger.config.WebloggerRuntimeConfig;
 import org.apache.roller.weblogger.pojos.FileContent;
 import org.apache.roller.weblogger.pojos.Weblog;
+import org.apache.roller.weblogger.util.MediaTypePolicy;
 import org.apache.roller.weblogger.util.RollerMessages;
 
 /**
@@ -271,7 +272,7 @@ public class FileContentManagerImpl implements FileContentManager {
      * Return true if file is allowed to be uplaoded given specified allowed and
      * forbidden file types.
      */
-    private boolean checkFileType(String[] allowFiles, String[] forbidFiles,
+    boolean checkFileType(String[] allowFiles, String[] forbidFiles,
             String fileName, String contentType) {
 
         // TODO: Atom Publishing Protocol figure out how to handle file
@@ -281,8 +282,9 @@ public class FileContentManagerImpl implements FileContentManager {
         // now also allow them to specify content-type rules (e.g. */*, image/*,
         // text/xml, etc.).
 
-        // if content type is invalid, reject file
-        if (contentType == null || contentType.indexOf('/') == -1) {
+        // if content type is not a single valid media type, reject file
+        String normalizedType = MediaTypePolicy.normalizeType(contentType);
+        if (normalizedType == null) {
             return false;
         }
 
@@ -319,7 +321,7 @@ public class FileContentManagerImpl implements FileContentManager {
                 if (allowFiles[y].indexOf('/') == -1) {
                     continue;
                 }
-                if (matchContentType(allowFiles[y], contentType)) {
+                if (matchContentType(allowFiles[y], normalizedType)) {
                     allowFile = true;
                     break;
                 }
@@ -350,7 +352,7 @@ public class FileContentManagerImpl implements FileContentManager {
                 if (forbidFiles[x].indexOf('/') == -1) {
                     continue;
                 }
-                if (matchContentType(forbidFiles[x], contentType)) {
+                if (matchContentType(forbidFiles[x], normalizedType)) {
                     allowFile = false;
                     break;
                 }
