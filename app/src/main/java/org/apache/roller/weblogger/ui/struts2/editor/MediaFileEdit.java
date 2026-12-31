@@ -172,6 +172,9 @@ public class MediaFileEdit extends MediaFileBase implements UploadedFilesAware {
                     addError("mediaFile.themeFileAdminOnly", mediaFile.getName());
                     return INPUT;
                 }
+                if (renaming && !mayRename(mediaFile)) {
+                    return INPUT;
+                }
                 boolean originalPathEditable = getBooleanProp("mediafile.originalPathEdit.enabled");
                 if (originalPathEditable
                         && !mayChangeOriginalPath(mediaFile, getBean().getOriginalPath())) {
@@ -231,6 +234,25 @@ public class MediaFileEdit extends MediaFileBase implements UploadedFilesAware {
 
         }
         return INPUT;
+    }
+
+    /**
+     * A new name follows the same type rules as an upload. Adds an error when
+     * they refuse it.
+     */
+    private boolean mayRename(MediaFile mediaFile) {
+        String type = MediaTypePolicy.normalizeType(uploadedFile != null
+                ? uploadedFile.getContentType() : mediaFile.getContentType());
+        if (type == null) {
+            // older files may have no usable type; the name still counts
+            type = MediaTypePolicy.DEFAULT_TYPE;
+        }
+        if (!WebloggerFactory.getWeblogger().getFileContentManager()
+                .isTypeAllowed(getBean().getName(), type)) {
+            addError("error.upload.forbiddenFile", List.of(getBean().getName(), type));
+            return false;
+        }
+        return true;
     }
 
     public MediaFile getMediaFile() {

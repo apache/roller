@@ -226,6 +226,8 @@ public class FileContentManagerTest  {
         assertFalse(fmgr.canSave(testWeblog, "run.sh", "text/x-sh", 10, msgs));
         assertEquals("error.upload.forbiddenFile", msgs.getErrors().next().getKey());
         assertTrue(fmgr.canSave(testWeblog, "ph.jpg", "image/jpeg", 10, new RollerMessages()));
+        assertFalse(fmgr.isTypeAllowed("run.sh", "text/plain"));
+        assertTrue(fmgr.isTypeAllowed("run.txt", "text/plain"));
 
         config = pmgr.getProperties();
         config.get("uploads.types.allowed").setValue("");
