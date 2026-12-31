@@ -27,7 +27,9 @@ import java.util.List;
 import java.util.Properties;
 import org.apache.roller.weblogger.pojos.User;
 import org.apache.roller.weblogger.pojos.Weblog;
+import org.apache.roller.weblogger.pojos.WeblogEntry;
 import org.apache.roller.weblogger.pojos.wrapper.UserWrapper;
+import org.apache.roller.weblogger.pojos.wrapper.WeblogEntryWrapper;
 import org.apache.roller.weblogger.pojos.wrapper.WeblogWrapper;
 import org.apache.roller.weblogger.ui.struts2.admin.UserEdit;
 import org.apache.roller.weblogger.ui.struts2.core.CreateWeblog;
@@ -202,6 +204,15 @@ public class LocaleTimeZoneValidationTest {
         UserWrapper validUserWrapper = UserWrapper.wrap(validUser);
         assertEquals("America/New_York", validUserWrapper.getTimeZone());
         assertEquals("en_US", validUserWrapper.getLocale());
+
+        WeblogEntry markupEntry = new WeblogEntry();
+        markupEntry.setLocale("<b>loc</b>");
+        assertEquals("&lt;b&gt;loc&lt;/b&gt;", WeblogEntryWrapper.wrap(markupEntry, null).getLocale());
+
+        WeblogEntry validEntry = new WeblogEntry();
+        validEntry.setLocale("en_US");
+        assertEquals("en_US", WeblogEntryWrapper.wrap(validEntry, null).getLocale());
+        assertNull(WeblogEntryWrapper.wrap(new WeblogEntry(), null).getLocale());
     }
 
     @Test
