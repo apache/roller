@@ -25,6 +25,7 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -363,9 +364,11 @@ public class FileContentManagerImpl implements FileContentManager {
     }
 
     /**
-     * Super simple contentType range rule matching
+     * Super simple contentType range rule matching. The content type is already
+     * lowercase, and media types are case-insensitive, so the rule is too.
      */
     private boolean matchContentType(String rangeRule, String contentType) {
+        rangeRule = rangeRule.toLowerCase(Locale.ENGLISH);
         if (rangeRule.equals("*/*")) {
             return true;
         }
@@ -374,7 +377,8 @@ public class FileContentManagerImpl implements FileContentManager {
         }
         String ruleParts[] = rangeRule.split("/");
         String typeParts[] = contentType.split("/");
-        if (ruleParts[0].equals(typeParts[0]) && ruleParts[1].equals("*")) {
+        if (ruleParts.length > 1 && ruleParts[0].equals(typeParts[0])
+                && ruleParts[1].equals("*")) {
             return true;
         }
 

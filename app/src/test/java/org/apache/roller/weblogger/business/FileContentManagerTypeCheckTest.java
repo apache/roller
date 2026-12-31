@@ -48,4 +48,33 @@ public class FileContentManagerTypeCheckTest {
         assertTrue(manager.checkFileType(allow, forbid, "clip.mp4", "video/mp4"));
         assertTrue(manager.checkFileType(allow, forbid, "clip.mp4", "video/mp4; codecs=avc1"));
     }
+
+    @Test
+    public void contentTypeRulesIgnoreCase() {
+        FileContentManagerImpl manager = new FileContentManagerImpl();
+
+        // a forbid rule typed with capitals still blocks the type
+        assertFalse(manager.checkFileType(new String[0], new String[]{"Text/HTML"},
+                "page.bin", "text/html"));
+        assertFalse(manager.checkFileType(new String[0], new String[]{"TEXT/*"},
+                "page.bin", "text/html"));
+
+        // an allow rule typed with capitals still allows the type
+        assertTrue(manager.checkFileType(new String[]{"Image/PNG"}, new String[0],
+                "photo.png", "image/png"));
+        assertTrue(manager.checkFileType(new String[]{"IMAGE/*"}, new String[0],
+                "photo.png", "IMAGE/PNG"));
+    }
+
+    @Test
+    public void aContentTypeRuleWithoutASubtypeMatchesNothing() {
+        FileContentManagerImpl manager = new FileContentManagerImpl();
+
+        for (String rule : new String[]{"TEXT/", "text/", "/"}) {
+            assertTrue(manager.checkFileType(new String[0], new String[]{rule},
+                    "notes.txt", "text/plain"), rule);
+            assertFalse(manager.checkFileType(new String[]{rule}, new String[0],
+                    "notes.txt", "text/plain"), rule);
+        }
+    }
 }
