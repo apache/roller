@@ -224,6 +224,21 @@ public class FileContentManagerImpl implements FileContentManager {
         }
 
         // fourth check, is upload type allowed?
+        if (!isTypeAllowed(fileName, contentType)) {
+            String[] args = { fileName, contentType };
+            messages.addError("error.upload.forbiddenFile", args);
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @see org.apache.roller.weblogger.business.FileContentManager#isTypeAllowed(String,
+     *      String)
+     */
+    @Override
+    public boolean isTypeAllowed(String fileName, String contentType) {
         String allows = WebloggerRuntimeConfig
                 .getProperty("uploads.types.allowed");
         String forbids = WebloggerRuntimeConfig
@@ -232,13 +247,7 @@ public class FileContentManagerImpl implements FileContentManager {
                 StringUtils.deleteWhitespace(allows), ",");
         String[] forbidFiles = StringUtils.split(
                 StringUtils.deleteWhitespace(forbids), ",");
-        if (!checkFileType(allowFiles, forbidFiles, fileName, contentType)) {
-            String[] args = { fileName, contentType };
-            messages.addError("error.upload.forbiddenFile", args);
-            return false;
-        }
-
-        return true;
+        return checkFileType(allowFiles, forbidFiles, fileName, contentType);
     }
 
     /**

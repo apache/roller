@@ -16,6 +16,7 @@
  */
 package org.apache.roller.weblogger.ui.struts2.editor;
 
+import org.apache.roller.weblogger.business.FileContentManager;
 import org.apache.roller.weblogger.business.MediaFileManager;
 import org.apache.roller.weblogger.business.Weblogger;
 import org.apache.roller.weblogger.business.WebloggerFactory;
@@ -30,12 +31,15 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,7 +47,8 @@ import static org.mockito.Mockito.when;
 /**
  * The media file editor shows the original path only when
  * {@code mediafile.originalPathEdit.enabled} is true, and saves it on the same
- * terms. Changing it needs weblog Admin.
+ * terms. Changing it needs weblog Admin. A new name has to pass the upload type
+ * rules.
  */
 class MediaFileEditTest {
 
@@ -51,6 +56,7 @@ class MediaFileEditTest {
 
     private MockedStatic<WebloggerFactory> factory;
     private MediaFileManager media;
+    private FileContentManager content;
     private Weblog weblog;
     private MediaFile mediaFile;
     private User admin;
@@ -60,6 +66,8 @@ class MediaFileEditTest {
         media = mock(MediaFileManager.class);
         Weblogger weblogger = mock(Weblogger.class);
         when(weblogger.getMediaFileManager()).thenReturn(media);
+        content = mock(FileContentManager.class);
+        when(weblogger.getFileContentManager()).thenReturn(content);
         factory = mockStatic(WebloggerFactory.class);
         factory.when(WebloggerFactory::getWeblogger).thenReturn(weblogger);
 
@@ -98,6 +106,40 @@ class MediaFileEditTest {
 
         assertEquals(MediaFileEdit.SUCCESS, action.save());
         assertEquals("/css/main.css", mediaFile.getOriginalPath());
+    }
+
+    @Test
+    void saveRefusesANameTheUploadRulesForbid() throws Exception {
+        mediaFile.setContentType("text/css");
+        MediaFileEdit action = action(false, null);
+        action.getBean().setName("site.exe");
+
+        assertEquals(MediaFileEdit.INPUT, action.save());
+        assertTrue(action.getActionErrors().contains("error.upload.forbiddenFile"),
+                action.getActionErrors().toString());
+        assertEquals("site.css", mediaFile.getName());
+        verify(content).isTypeAllowed("site.exe", "text/css");
+        verify(media, never()).updateMediaFile(any(), any());
+    }
+
+    @Test
+    void saveRenamesAFileWhenTheUploadRulesAllowTheName() throws Exception {
+        // no stored type, as an older file may have
+        when(content.isTypeAllowed("main.css", "application/octet-stream")).thenReturn(true);
+        MediaFileEdit action = action(false, null);
+        action.getBean().setName("main.css");
+
+        assertEquals(MediaFileEdit.SUCCESS, action.save());
+        assertEquals("main.css", mediaFile.getName());
+        verify(media).updateMediaFile(weblog, mediaFile);
+    }
+
+    @Test
+    void saveDoesNotCheckAnUnchangedName() throws Exception {
+        MediaFileEdit action = action(false, null);
+
+        assertEquals(MediaFileEdit.SUCCESS, action.save());
+        verify(content, never()).isTypeAllowed(any(), any());
     }
 
     private MediaFileEdit action(boolean editEnabled, String postedPath) {

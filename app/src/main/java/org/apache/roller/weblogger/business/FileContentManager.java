@@ -108,6 +108,17 @@ public interface FileContentManager {
             RollerMessages messages);
 
     /**
+     * Determine if the allowed and forbidden types in Site Settings accept a
+     * file. Unlike canSave(), this ignores the size limit, the quota and
+     * whether uploads are on, so it also suits a file that is already stored.
+     *
+     * @param fileName name of the file
+     * @param contentType content type of the file
+     * @return true if the type is allowed, false otherwise.
+     */
+    boolean isTypeAllowed(String fileName, String contentType);
+
+    /**
      * Release all resources associated with Roller session.
      */
     void release();

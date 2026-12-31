@@ -163,6 +163,9 @@ public class FileContentManagerTest  {
         pmgr.saveProperties(config);
         TestUtils.endSession(true);
 
+        assertFalse(fmgr.isTypeAllowed("test.gif", "text/plain"));
+        assertTrue(fmgr.isTypeAllowed("test.txt", "text/plain"));
+
         // forbidden types check should fail
         msgs = new RollerMessages();
         fmgr.canSave(testWeblog, "test.gif", "text/plain", 10, msgs);
