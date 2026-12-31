@@ -27,7 +27,9 @@ import java.util.Properties;
 
 import org.apache.roller.weblogger.pojos.User;
 import org.apache.roller.weblogger.pojos.Weblog;
+import org.apache.roller.weblogger.pojos.WeblogEntry;
 import org.apache.roller.weblogger.pojos.wrapper.UserWrapper;
+import org.apache.roller.weblogger.pojos.wrapper.WeblogEntryWrapper;
 import org.apache.roller.weblogger.pojos.wrapper.WeblogWrapper;
 import org.apache.roller.weblogger.ui.struts2.admin.UserEdit;
 import org.apache.roller.weblogger.ui.struts2.core.CreateWeblog;
@@ -366,6 +368,14 @@ public class LocaleTimeZoneValidationTest {
         user.setLocale(null);
         assertNull(userWrapper.getTimeZone());
         assertNull(userWrapper.getLocale());
+
+        WeblogEntry entry = new WeblogEntry();
+        entry.setLocale("<b>loc</b>");
+        assertEquals("&lt;b&gt;loc&lt;/b&gt;", WeblogEntryWrapper.wrap(entry, null).getLocale());
+        entry.setLocale("en_US");
+        assertEquals("en_US", WeblogEntryWrapper.wrap(entry, null).getLocale());
+        entry.setLocale(null);
+        assertNull(WeblogEntryWrapper.wrap(entry, null).getLocale());
     }
 
     public static class StubUrl {

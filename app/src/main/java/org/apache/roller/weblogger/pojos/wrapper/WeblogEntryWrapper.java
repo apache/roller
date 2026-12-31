@@ -22,6 +22,7 @@ import java.sql.Timestamp;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.apache.commons.text.StringEscapeUtils;
 import org.apache.roller.weblogger.business.URLStrategy;
 import org.apache.roller.weblogger.pojos.WeblogEntry;
 import org.apache.roller.weblogger.pojos.WeblogEntry.PubStatus;
@@ -174,7 +175,7 @@ public final class WeblogEntryWrapper {
     
     
     public String getLocale() {
-        return this.pojo.getLocale();
+        return StringEscapeUtils.escapeHtml4(this.pojo.getLocale());
     }
     
     
